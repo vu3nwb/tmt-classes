@@ -11,6 +11,9 @@
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-512.png">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
   <style>
@@ -139,6 +142,7 @@
     #previewArea img, #studentPreviewArea img {
       max-width: 100%; border-radius: 8px; cursor: zoom-in; border: 1px solid var(--border); margin: 8px 0;
     }
+    .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
     .mermaid {
       background: #ffffff; color: #1e293b; padding: 14px; border-radius: 10px;
       border: 1px solid var(--border); margin: 14px 0; text-align: center; overflow-x: auto;
@@ -539,6 +543,22 @@
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
 
+    // KaTeX Math Renderer Helper
+    function renderMathOn(el) {
+      if (!el || !window.renderMathInElement) return;
+      try {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      } catch (e) {}
+    }
+
     // Ask AI Clarification Drawer
     function openAskAiDrawer() {
       const ctxLabel = currentRecord
@@ -578,6 +598,7 @@
           </div>
         `;
       }).join('');
+      renderMathOn(box);
       box.scrollTop = box.scrollHeight;
     }
 
@@ -879,7 +900,11 @@
       });
       return html;
     }
-    function runMermaidDiagrams() { if (window.mermaid) { try { mermaid.run({ querySelector: '.mermaid' }); } catch (e) {} } }
+
+    function runMermaidDiagrams() {
+      if (window.mermaid) { try { mermaid.run({ querySelector: '.mermaid' }); } catch (e) {} }
+      renderMathOn(document.getElementById('workspace'));
+    }
 
     function getApiUrl() {
       const saved = localStorage.getItem('tmt_api_url');
@@ -1178,7 +1203,7 @@
         </div>
       `;
       applyZoom();
-      setTimeout(runMermaidDiagrams, 60);
+      setTimeout(runMermaidDiagrams, 80);
     }
 
     function switchTab(mode) { currentMode = mode; renderWorkspace(); }
