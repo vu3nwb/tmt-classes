@@ -2,13 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1b4332">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>TMT CLASSES — Botany AI Teaching Studio</title>
   <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-512.png">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
   <style>
     :root {
       --primary: #1b4332;
@@ -17,28 +21,36 @@
       --blue: #1d4ed8;
       --whatsapp: #16a34a;
       --purple: #6d28d9;
+      --danger: #dc2626;
       --bg: #f8faf9;
       --card: #ffffff;
       --text: #1e293b;
       --muted: #64748b;
       --border: #e2e8f0;
+      --surface: #f8fafc;
+    }
+    body.dark-board {
+      --bg: #0b1120;
+      --card: #111827;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --surface: #1e293b;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; transition: background 0.2s, color 0.2s; }
     header {
-      background: var(--primary); color: #fff; padding: 14px 20px;
+      background: var(--primary); color: #fff; padding: 12px 18px;
       position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12); flex-wrap: wrap; gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.16); flex-wrap: wrap; gap: 10px;
     }
-    header h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
-    header p { margin: 2px 0 0; font-size: 0.8rem; color: #d8f3dc; }
-    .brand-center {
-      font-size: 1.85rem; font-weight: 800; letter-spacing: 2px; color: #ffffff; text-align: center;
-    }
+    header h1 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+    header p { margin: 2px 0 0; font-size: 0.78rem; color: #d8f3dc; }
+    .brand-center { font-size: 1.85rem; font-weight: 800; letter-spacing: 2px; color: #ffffff; text-align: center; }
     .btn {
-      border: none; border-radius: 8px; padding: 9px 13px; font-size: 0.85rem;
+      border: none; border-radius: 8px; padding: 8px 12px; font-size: 0.84rem;
       font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      transition: opacity 0.2s; text-decoration: none;
+      transition: opacity 0.15s; text-decoration: none;
     }
     .btn:active { opacity: 0.8; }
     .btn-primary { background: var(--primary); color: #fff; }
@@ -46,64 +58,225 @@
     .btn-blue { background: var(--blue); color: #fff; }
     .btn-whatsapp { background: var(--whatsapp); color: #fff; }
     .btn-purple { background: var(--purple); color: #fff; }
-    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
-    .container { max-width: 1180px; margin: 0 auto; padding: 16px; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-dark { background: #1e293b; color: #fff; border: 1px solid #475569; }
+    .btn-outline { background: var(--card); color: var(--primary); border: 1.5px solid var(--primary); }
+    body.dark-board .btn-outline { color: #86efac; border-color: #86efac; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 14px; }
     .toolbar {
-      background: var(--card); padding: 14px; border-radius: 12px; border: 1px solid var(--border);
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 16px;
+      background: var(--card); padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 14px;
     }
-    .toolbar input[type="date"], .toolbar select {
-      padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.88rem; background: #fff;
+    .toolbar input[type="date"], .toolbar select, .search-input, .form-input {
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.86rem;
+      background: var(--card); color: var(--text);
     }
-    .grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; }
-    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
-    .session-list { display: flex; flex-direction: column; gap: 10px; }
+    .form-input { width: 100%; margin-bottom: 10px; background: #fff; color: #1e293b; border-color: #cbd5e1; }
+    .progress-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .prog-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .prog-title { font-size: 0.78rem; font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .prog-bar-bg { height: 7px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .prog-bar-fill { height: 100%; background: var(--primary-light); border-radius: 99px; transition: width 0.3s; }
+    .grid { display: grid; grid-template-columns: 330px 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .pill {
+      padding: 5px 10px; border-radius: 99px; font-size: 0.76rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .search-input { width: 100%; margin-bottom: 10px; }
+    .session-list { display: flex; flex-direction: column; gap: 10px; max-height: 75vh; overflow-y: auto; }
     .session-card {
       background: var(--card); border: 1.5px solid var(--border); border-radius: 12px;
-      padding: 14px; cursor: pointer; transition: all 0.15s;
+      padding: 13px; cursor: pointer; transition: all 0.15s;
     }
-    .session-card.active { border-color: var(--primary); background: #f0fdf4; }
+    .session-card.active { border-color: var(--primary-light); background: rgba(27,67,50,0.08); }
     .badge {
-      display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.74rem;
-      font-weight: 700; background: #d8f3dc; color: var(--primary); margin-bottom: 6px;
+      display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.73rem;
+      font-weight: 700; background: #d8f3dc; color: #1b4332; margin-bottom: 5px;
     }
     .badge-info { background: #dbeafe; color: #1e40af; margin-left: 4px; }
+    .badge-taught { background: #dcfce7; color: #166534; margin-left: 4px; }
     .workspace {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
-      min-height: 500px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+      min-height: 520px; position: relative;
     }
-    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-    .tab { padding: 8px 13px; border-radius: 8px; background: #f1f5f9; border: none; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
-    .tab.active { background: var(--primary); color: #fff; }
+    .tabs {
+      display: flex; gap: 7px; border-bottom: 1px solid var(--border); padding-bottom: 11px;
+      margin-bottom: 14px; flex-wrap: wrap; align-items: center;
+    }
+    .tab { padding: 7px 12px; border-radius: 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border); font-weight: 600; cursor: pointer; font-size: 0.83rem; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .zoom-controls {
+      display: inline-flex; align-items: center; gap: 5px; margin-left: auto;
+      background: var(--surface); padding: 4px 7px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .zoom-controls button {
+      background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+      padding: 3px 9px; font-weight: 700; cursor: pointer; font-size: 0.82rem; color: var(--text);
+    }
     .ai-box {
-      background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px; margin-bottom: 16px;
+      background: rgba(251, 191, 36, 0.12); border: 1px solid #f59e0b; border-radius: 10px; padding: 12px; margin-bottom: 14px;
     }
     .ai-box textarea {
-      width: 100%; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px; font-size: 0.9rem;
-      resize: vertical; min-height: 60px; margin-top: 8px;
+      width: 100%; border: 1px solid #f59e0b; border-radius: 8px; padding: 9px; font-size: 0.88rem;
+      resize: vertical; min-height: 54px; margin-top: 6px; background: var(--card); color: var(--text);
     }
     #editorArea {
       width: 100%; min-height: 380px; padding: 14px; border-radius: 10px; border: 1px solid var(--border);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9rem; line-height: 1.5;
+      background: var(--card); color: var(--text);
     }
-    #previewArea, #studentPreviewArea { line-height: 1.65; font-size: 0.96rem; }
+    #previewArea, #studentPreviewArea { line-height: 1.7; font-size: 0.98rem; }
     #previewArea table, #studentPreviewArea table { width: 100%; border-collapse: collapse; margin: 12px 0; }
     #previewArea th, #previewArea td, #studentPreviewArea th, #studentPreviewArea td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
-    #previewArea th, #studentPreviewArea th { background: #f1f5f9; }
+    #previewArea th, #studentPreviewArea th { background: var(--surface); }
+    #previewArea img, #studentPreviewArea img {
+      max-width: 100%; border-radius: 8px; cursor: zoom-in; border: 1px solid var(--border); margin: 8px 0;
+    }
+    .mermaid {
+      background: #ffffff; color: #1e293b; padding: 14px; border-radius: 10px;
+      border: 1px solid var(--border); margin: 14px 0; text-align: center; overflow-x: auto;
+    }
     .slide-preview-card {
-      border: 1px solid var(--border); border-left: 5px solid var(--primary);
-      border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fafafa;
+      border: 1px solid var(--border); border-left: 5px solid var(--primary-light);
+      border-radius: 10px; padding: 14px; margin-bottom: 12px; background: var(--surface);
     }
     .action-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: #f8fafc;
-      border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; gap: 7px; padding: 10px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; align-items: center;
     }
+    .offline-pill {
+      display: none; background: #fef3c7; color: #92400e; padding: 6px 12px; border-radius: 8px;
+      font-size: 0.82rem; font-weight: 700; margin-bottom: 12px; border: 1px solid #f59e0b;
+    }
+
+    /* Classroom Focus Mode */
+    body.focus-mode header,
+    body.focus-mode .toolbar,
+    body.focus-mode .progress-strip,
+    body.focus-mode .sidebar-col,
+    body.focus-mode .ai-box,
+    body.focus-mode .action-bar,
+    body.focus-mode #installBanner { display: none !important; }
+    body.focus-mode .container { max-width: 100%; padding: 10px 24px; }
+    body.focus-mode .grid { grid-template-columns: 1fr; }
+    body.focus-mode .workspace { border: none; box-shadow: none; padding: 10px 18px; }
+    #focusBar {
+      display: none; position: sticky; top: 0; z-index: 500; background: var(--primary); color: #fff;
+      padding: 8px 16px; border-radius: 10px; margin-bottom: 14px; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    body.focus-mode #focusBar { display: flex; }
+
+    /* Floating Ask AI Clarification Button & Drawer */
+    #askAiFab {
+      position: fixed; bottom: 20px; right: 20px; z-index: 600;
+      background: var(--purple); color: #fff; border: none; border-radius: 99px;
+      padding: 13px 20px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(109, 40, 217, 0.45); display: inline-flex; align-items: center; gap: 8px;
+    }
+    #askAiFab:hover { filter: brightness(1.08); }
+    #askAiDrawer {
+      display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 440px; max-width: 96vw;
+      background: var(--card); color: var(--text); z-index: 1500;
+      box-shadow: -8px 0 30px rgba(0,0,0,0.35); flex-direction: column; border-left: 1px solid var(--border);
+    }
+    #askAiDrawer.open { display: flex; }
+    .drawer-header {
+      background: var(--purple); color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .drawer-body {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .qa-bubble-user {
+      align-self: flex-end; background: #ede9fe; color: #3b0764; padding: 10px 13px;
+      border-radius: 12px 12px 2px 12px; max-width: 88%; font-size: 0.9rem; font-weight: 600;
+    }
+    .qa-bubble-ai {
+      align-self: flex-start; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 12px 14px; border-radius: 12px 12px 12px 2px; max-width: 96%; font-size: 0.9rem; line-height: 1.6;
+    }
+    .qa-bubble-ai table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.84rem; }
+    .qa-bubble-ai th, .qa-bubble-ai td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    .drawer-footer {
+      padding: 12px; border-top: 1px solid var(--border); background: var(--surface);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .drawer-footer textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-size: 0.9rem; resize: none; min-height: 64px; background: var(--card); color: var(--text);
+    }
+
+    /* Annotation Canvas */
+    #drawCanvas {
+      display: none; position: fixed; inset: 0; z-index: 450; pointer-events: none; touch-action: none;
+    }
+    #drawCanvas.active { display: block; pointer-events: auto; cursor: crosshair; }
+    #drawToolbar {
+      display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      z-index: 550; background: #1e293b; color: #fff; padding: 8px 14px; border-radius: 99px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35); align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    #drawToolbar.visible { display: flex; }
+    .color-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; }
+
+    /* Quiz Mode */
+    .quiz-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 20px; }
+    .quiz-opt {
+      display: block; width: 100%; text-align: left; padding: 12px 14px; margin: 8px 0;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 0.98rem; font-weight: 600; cursor: pointer;
+    }
+    .quiz-opt.selected { border-color: var(--blue); background: rgba(29,78,216,0.1); }
+    .quiz-opt.correct { border-color: #16a34a; background: #dcfce7; color: #14532d; }
+    .quiz-opt.wrong { border-color: #dc2626; background: #fee2e2; color: #7f1d1d; }
+
+    /* Course Settings Modal */
+    .course-row {
+      display: grid; grid-template-columns: 1fr 1.4fr 78px 40px; gap: 8px; align-items: center; margin-bottom: 8px;
+    }
+    @media (max-width: 560px) { .course-row { grid-template-columns: 1fr 1fr; } }
+    .course-row input {
+      padding: 8px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.86rem; width: 100%;
+    }
+
+    /* Modals & Loader */
     .loader {
-      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.58);
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.62);
       z-index: 999; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 1.05rem; text-align: center; padding: 20px;
     }
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
+      z-index: 2000; align-items: center; justify-content: center; flex-direction: column; padding: 16px;
+    }
+    .modal-box {
+      background: #ffffff; color: #1e293b; border-radius: 16px; padding: 22px; max-width: 460px;
+      width: 100%; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.4); max-height: 90vh; overflow-y: auto;
+    }
+    .modal-box.wide { max-width: 620px; text-align: left; }
+    #imageLightbox img { max-width: 96vw; max-height: 86vh; object-fit: contain; border-radius: 6px; }
+    #lightboxClose {
+      position: fixed; top: 16px; right: 20px; background: #fff; color: #000;
+      border: none; border-radius: 50%; width: 42px; height: 42px; font-size: 1.3rem;
+      font-weight: 700; cursor: pointer;
+    }
+    #pinOverlay {
+      display: none; position: fixed; inset: 0; background: #0f172a; z-index: 3000;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    #pinInput {
+      font-size: 1.8rem; letter-spacing: 10px; text-align: center; width: 180px;
+      padding: 10px; border-radius: 10px; border: 2px solid #cbd5e1; margin: 14px 0;
+    }
     #installBanner {
-      display: none; background: #ecfdf5; border: 1px solid #6ee7b7; padding: 10px 16px;
+      display: none; background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; padding: 10px 16px;
       border-radius: 10px; margin-bottom: 14px; justify-content: space-between; align-items: center;
     }
   </style>
@@ -111,64 +284,237 @@
 <body>
   <div class="loader" id="loader">Processing with AI... Please wait</div>
 
+  <!-- Floating Ask AI Clarification Button -->
+  <button id="askAiFab" onclick="openAskAiDrawer()" title="Ask AI for clarifications or extra details">💬 Ask AI</button>
+
+  <!-- AI Doubt & Clarification Drawer -->
+  <div id="askAiDrawer">
+    <div class="drawer-header">
+      <div>
+        <strong style="font-size:1rem;">💬 AI Clarification Assistant</strong>
+        <div id="askAiContextBadge" style="font-size:0.74rem; opacity:0.9;">Context: Current Class Notes</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-dark" style="padding:4px 9px; font-size:0.76rem;" onclick="clearAskAiHistory()">Clear</button>
+        <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeAskAiDrawer()">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="askAiMessages">
+      <div class="qa-bubble-ai">
+        Ask any follow-up question, request deeper explanations, botanical examples, or clarifications about the currently open <strong>Teaching Note</strong> or <strong>Student Study Note</strong>. You can ask in English or Malayalam!
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <textarea id="askAiInput" placeholder="Type your question or clarification prompt... (e.g., Explain competitive inhibition with a plant example)" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendAskAiPrompt();}"></textarea>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.74rem; color:var(--muted);">Uses active AI Engine</span>
+        <button class="btn btn-purple" onclick="sendAskAiPrompt()">🚀 Ask AI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extra / Substitution Class Modal -->
+  <div id="extraClassModal" class="modal-overlay" onclick="closeExtraClassModal()">
+    <div class="modal-box wide" onclick="event.stopPropagation()">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0; color:#1b4332; font-size:1.2rem;">➕ Extra / Substitution Class</h2>
+        <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeExtraClassModal()">✕</button>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.84rem; color:#475569;">
+        Generate a complete Teaching Note for an unscheduled class, substitution hour, or seminar without needing a Google Calendar event.
+      </p>
+      <label style="font-size:0.82rem; font-weight:700;">Course Name / Class:</label>
+      <input type="text" id="extraCourseInput" class="form-input" placeholder="e.g. B4 Phytochemistry (Extra Class) or Seminar">
+      <label style="font-size:0.82rem; font-weight:700;">Topic / Syllabus Details:</label>
+      <textarea id="extraTopicInput" class="form-input" style="min-height:80px;" placeholder="e.g. Extraction and characterization of Alkaloids — Soxhlet method and Dragendorff test"></textarea>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label style="font-size:0.82rem; font-weight:700;">Date:</label>
+          <input type="date" id="extraDateInput" class="form-input">
+        </div>
+        <div>
+          <label style="font-size:0.82rem; font-weight:700;">Time Slot:</label>
+          <input type="text" id="extraSlotInput" class="form-input" value="Extra Hour">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button class="btn btn-outline" onclick="closeExtraClassModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitExtraClass()">📝 Generate Extra Class Note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-Digit Teacher PIN Lock Screen -->
+  <div id="pinOverlay">
+    <div class="modal-box">
+      <div style="font-size:2rem; margin-bottom:6px;">🔒</div>
+      <h2 style="margin:0 0 6px; color:#1b4332;">TMT CLASSES Locked</h2>
+      <p style="margin:0; font-size:0.86rem; color:#64748b;">Enter your 4-digit Teacher PIN to access notes & tools</p>
+      <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••" onkeydown="if(event.key==='Enter') unlockPin()">
+      <div>
+        <button class="btn btn-primary" style="width:180px; justify-content:center;" onclick="unlockPin()">🔓 Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Course & Semester Settings Modal -->
+  <div id="courseModal" class="modal-overlay" onclick="closeCourseModal()">
+    <div class="modal-box wide" onclick="event.stopPropagation()">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0; color:#1b4332; font-size:1.2rem;">📚 Courses & Academic Year Settings</h2>
+        <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeCourseModal()">✕</button>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.84rem; color:#475569;">
+        Add or edit your courses for the current semester. The <strong>Calendar Keyword</strong> must match the text in your Google Calendar event titles (e.g., <code>B1</code>, <code>B4</code>, <code>M1 Anatomy</code>).
+      </p>
+      <div class="course-row" style="font-size:0.75rem; font-weight:700; color:#64748b; margin-bottom:4px;">
+        <div>Calendar Keyword</div>
+        <div>Course Display Name</div>
+        <div>Total Hrs</div>
+        <div></div>
+      </div>
+      <div id="courseEditorRows"></div>
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <button class="btn btn-outline" onclick="addCourseRow()">+ Add New Course</button>
+        <button class="btn btn-primary" onclick="saveCoursesFromModal()">💾 Save Courses</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;">
+      <div style="background:#fef2f2; border:1px solid #fecaca; padding:12px; border-radius:10px;">
+        <strong style="color:#991b1b; font-size:0.88rem;">📦 Start New Academic Year / Semester</strong>
+        <p style="margin:4px 0 10px; font-size:0.8rem; color:#7f1d1d;">
+          Archives your current dashboard notes safely as a backup file in Google Drive and starts a clean, empty dashboard for the new semester. Your Drive PDFs and Slides remain untouched.
+        </p>
+        <button class="btn btn-danger" onclick="archiveYearNow()">📦 Archive Current Notes & Start Fresh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Image Lightbox -->
+  <div id="imageLightbox" class="modal-overlay" onclick="closeLightbox()">
+    <button id="lightboxClose" onclick="closeLightbox()" title="Close">✕</button>
+    <img id="lightboxImg" src="" alt="Full Screen View" onclick="event.stopPropagation()">
+  </div>
+
+  <!-- Instant QR Code Modal -->
+  <div id="qrModal" class="modal-overlay" onclick="closeQrModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2 style="margin:0 0 6px; color:#1b4332;">📱 Scan to Download Study PDF</h2>
+      <div id="qrTopicLabel" style="font-size:0.9rem; color:#475569; margin-bottom:14px;"></div>
+      <canvas id="qrCanvas" style="margin:0 auto 14px; display:block;"></canvas>
+      <div style="font-size:0.8rem; color:#64748b; margin-bottom:16px;">Students: Point your phone camera at this QR code to open today's PDF notes immediately.</div>
+      <button class="btn btn-primary" onclick="closeQrModal()">✕ Close QR</button>
+    </div>
+  </div>
+
+  <!-- Live Annotation Canvas & Floating Pen Bar -->
+  <canvas id="drawCanvas"></canvas>
+  <div id="drawToolbar">
+    <span style="font-size:0.8rem; font-weight:700;">🖍️ Annotate:</span>
+    <button class="color-dot" style="background:#ef4444;" onclick="setDrawStyle('#ef4444', 3, 1)" title="Red Pen"></button>
+    <button class="color-dot" style="background:#2563eb;" onclick="setDrawStyle('#2563eb', 3, 1)" title="Blue Pen"></button>
+    <button class="color-dot" style="background:#facc15;" onclick="setDrawStyle('#facc15', 16, 0.38)" title="Yellow Highlighter"></button>
+    <button class="color-dot" style="background:#22c55e;" onclick="setDrawStyle('#22c55e', 3, 1)" title="Green Pen"></button>
+    <button class="btn btn-outline" style="padding:4px 10px; font-size:0.78rem;" onclick="clearCanvas()">🧹 Clear</button>
+    <button class="btn btn-accent" style="padding:4px 10px; font-size:0.78rem;" onclick="toggleDrawMode(false)">✓ Done</button>
+  </div>
+
   <header>
     <div>
       <h1>🌿 Botany AI Teaching Studio</h1>
       <p>St. Thomas College (Autonomous), Thrissur</p>
     </div>
     <div class="brand-center">TMT CLASSES</div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-outline" onclick="configureApiUrl()">⚙️ API URL</button>
-      <button class="btn btn-accent" onclick="setupTrigger()">⏰ Enable 1 PM Auto-Sync</button>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="btn btn-dark" onclick="openCourseModal()">📚 Courses</button>
+      <button class="btn btn-dark" onclick="toggleDarkBoard()" id="darkBtn">🌗 Dark</button>
+      <button class="btn btn-dark" onclick="managePin()">🔒 PIN</button>
+      <button class="btn btn-outline" onclick="configureApiUrl()">⚙️ API</button>
+      <button class="btn btn-accent" onclick="setupTrigger()">⏰ 1 PM Sync</button>
     </div>
   </header>
 
   <div class="container">
+    <div id="offlineBanner" class="offline-pill">📶 Offline Classroom Mode: Showing cached notes from your device. Reconnect to sync or generate new content.</div>
+
     <div id="installBanner">
       <span>📲 Install TMT CLASSES on your Tablet or Mobile home screen.</span>
       <button class="btn btn-primary" id="installBtn">Install App</button>
     </div>
 
+    <!-- Classroom Focus Mode Sticky Bar -->
+    <div id="focusBar">
+      <div style="font-weight:800; letter-spacing:1px;">🖥️ TMT CLASSES — Classroom Focus Mode</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <button class="btn btn-dark" onclick="changeZoom(-0.15)">A-</button>
+        <button class="btn btn-dark" onclick="changeZoom(0.15)">A+</button>
+        <button class="btn btn-dark" onclick="toggleDarkBoard()">🌗 Dark/Light</button>
+        <button class="btn btn-accent" onclick="toggleDrawMode()">🖍️ Draw</button>
+        <button class="btn btn-purple" onclick="openAskAiDrawer()">💬 Ask AI</button>
+        <button class="btn btn-blue" onclick="openQrModal()">📱 PDF QR</button>
+        <button class="btn btn-outline" onclick="toggleFocusMode(false)">✕ Exit Focus</button>
+      </div>
+    </div>
+
+    <!-- Dynamic Syllabus Progress Tracker -->
+    <div class="progress-strip" id="progressStrip"></div>
+
     <div class="toolbar">
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <label style="font-weight:600; font-size:0.86rem;">Date:</label>
+        <label style="font-weight:600; font-size:0.84rem;">Date:</label>
         <input type="date" id="targetDate">
-        <label style="font-weight:600; font-size:0.86rem;">AI Engine:</label>
+        <label style="font-weight:600; font-size:0.84rem;">AI:</label>
         <select id="providerSelect">
           <option value="auto">Auto (Gemini → ChatGPT)</option>
           <option value="gemini">Gemini Only</option>
           <option value="openai">ChatGPT Only</option>
         </select>
         <button class="btn btn-primary" onclick="generateNotesNow()">📝 Generate Note</button>
-        <button class="btn btn-accent" onclick="generateSlidesNow()">🎞️ Generate Slides</button>
-        <button class="btn btn-blue" onclick="generateStudentPdfNow()">📚 Student Study PDF</button>
+        <button class="btn btn-outline" onclick="openExtraClassModal()">➕ Extra Class</button>
+        <button class="btn btn-accent" onclick="generateSlidesNow()">🎞️ Slides</button>
+        <button class="btn btn-blue" onclick="generateStudentPdfNow()">📚 Student PDF</button>
       </div>
       <button class="btn btn-outline" onclick="loadDashboard()">🔄 Refresh</button>
     </div>
 
     <div class="grid">
-      <div>
-        <h3 style="margin-top:0; font-size:1rem;">Scheduled Classes</h3>
+      <div class="sidebar-col">
+        <h3 style="margin:0 0 8px; font-size:0.98rem;">Scheduled Classes</h3>
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search topic, module, date..." oninput="renderList()">
+        <div class="filter-pills" id="filterPills"></div>
         <div class="session-list" id="sessionList">Loading saved classes...</div>
       </div>
 
       <div class="workspace" id="workspace">
-        <p style="color:var(--muted);">Select a class on the left or choose a date above and click <strong>Generate Note</strong>. Then generate <strong>Slides</strong>, <strong>Student Study PDF</strong>, or export to <strong>NotebookLM</strong>.</p>
+        <p style="color:var(--muted);">Select a class on the left or choose a date above and click <strong>Generate Note</strong>.</p>
       </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW (or set via ⚙️ API URL button)
-    // =========================================================================
     const DEFAULT_API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+    const DEFAULT_COURSES = [
+      { key: 'B4', label: 'B4 Phytochemistry', total: 20 },
+      { key: 'B6', label: 'B6 Perfumery', total: 20 },
+      { key: 'M2 Biophysics', label: 'M2 Biophysics', total: 16 },
+      { key: 'M2 Cytogenetics', label: 'M2 Cytogenetics', total: 14 }
+    ];
 
     let allRecords = [];
+    let allCourses = [...DEFAULT_COURSES];
     let currentRecord = null;
     let currentMode = 'preview';
+    let currentFilter = 'ALL';
+    let noteZoom = 1.0;
+    let quizIndex = 0;
+    let quizSelected = null;
+    let quizRevealed = false;
     let deferredPrompt = null;
+    let askAiHistory = [];
 
+    if (window.mermaid) {
+      mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+    }
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -187,77 +533,95 @@
       document.getElementById('installBanner').style.display = 'none';
     });
 
-    function getApiUrl() {
-      const saved = localStorage.getItem('tmt_api_url');
-      if (saved && saved.startsWith('https://')) return saved;
-      if (DEFAULT_API_URL && DEFAULT_API_URL.startsWith('https://')) return DEFAULT_API_URL;
-      return '';
+    function updateOnlineStatus() {
+      document.getElementById('offlineBanner').style.display = navigator.onLine ? 'none' : 'block';
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    // Ask AI Clarification Drawer
+    function openAskAiDrawer() {
+      const ctxLabel = currentRecord
+        ? ('Context: ' + currentRecord.courseTitle + (currentMode === 'student' ? ' (Student Study Note)' : ' (Teaching Note)'))
+        : 'Context: General Botany Assistant';
+      document.getElementById('askAiContextBadge').textContent = ctxLabel;
+      document.getElementById('askAiDrawer').classList.add('open');
+      setTimeout(() => document.getElementById('askAiInput').focus(), 100);
     }
 
-    function configureApiUrl() {
-      const current = getApiUrl();
-      const entered = prompt('Paste your Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec):', current);
-      if (entered && entered.trim().startsWith('https://')) {
-        localStorage.setItem('tmt_api_url', entered.trim());
-        alert('API URL saved! Loading your classes...');
-        loadDashboard();
-      } else if (entered !== null) {
-        alert('Please enter a valid https:// Apps Script Web App URL.');
+    function closeAskAiDrawer() {
+      document.getElementById('askAiDrawer').classList.remove('open');
+    }
+
+    function clearAskAiHistory() {
+      askAiHistory = [];
+      renderAskAiMessages();
+    }
+
+    function renderAskAiMessages() {
+      const box = document.getElementById('askAiMessages');
+      if (!askAiHistory.length) {
+        box.innerHTML = `<div class="qa-bubble-ai">Ask any follow-up question, request deeper explanations, botanical examples, or clarifications about the currently open <strong>Teaching Note</strong> or <strong>Student Study Note</strong>. You can ask in English or Malayalam!</div>`;
+        return;
       }
-    }
-
-    async function callBackend(action, payload) {
-      const url = getApiUrl();
-      if (!url) {
-        configureApiUrl();
-        throw new Error('Apps Script Web App URL is not set yet. Click "⚙️ API URL" in the header to paste it.');
-      }
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: action, payload: payload || {} })
-      });
-      const json = await res.json();
-      if (!json.ok) {
-        throw new Error(json.error || 'Backend error occurred.');
-      }
-      return json.data;
-    }
-
-    window.onload = () => {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      document.getElementById('targetDate').value = tomorrow.toISOString().split('T')[0];
-      if (getApiUrl()) {
-        loadDashboard();
-      } else {
-        document.getElementById('sessionList').innerHTML =
-          '<div class="session-card">Click <strong>⚙️ API URL</strong> at the top right and paste your Google Apps Script Web App URL to connect.</div>';
-      }
-    };
-
-    function getProviderMode() {
-      return document.getElementById('providerSelect').value || 'auto';
-    }
-
-    function setLoading(show, msg) {
-      const el = document.getElementById('loader');
-      el.textContent = msg || 'Processing with AI... Please wait';
-      el.style.display = show ? 'flex' : 'none';
-    }
-
-    async function loadDashboard() {
-      setLoading(true, 'Loading saved classes...');
-      try {
-        const res = await callBackend('getDashboardData');
-        allRecords = res.records || [];
-        renderList();
-        if (allRecords.length > 0 && !currentRecord) {
-          selectRecord(allRecords[0].id);
-        } else if (currentRecord) {
-          const refreshed = allRecords.find(r => r.id === currentRecord.id);
-          if (refreshed) selectRecord(refreshed.id);
+      box.innerHTML = askAiHistory.map((item, idx) => {
+        if (item.role === 'user') {
+          return `<div class="qa-bubble-user">${item.text.replace(/</g, '&lt;')}</div>`;
         }
+        return `
+          <div class="qa-bubble-ai">
+            ${marked.parse(item.text || '')}
+            <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:6px;">
+              <span style="font-size:0.72rem; color:var(--muted);">${item.provider || 'AI'}</span>
+              ${currentRecord ? `<button class="btn btn-outline" style="padding:3px 8px; font-size:0.74rem;" onclick="appendClarificationToNote(${idx})">➕ Add to Teaching Note</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendAskAiPrompt() {
+      const input = document.getElementById('askAiInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      askAiHistory.push({ role: 'user', text: q });
+      renderAskAiMessages();
+
+      const box = document.getElementById('askAiMessages');
+      const thinking = document.createElement('div');
+      thinking.className = 'qa-bubble-ai';
+      thinking.textContent = 'Thinking...';
+      box.appendChild(thinking);
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const res = await callBackend('askClarificationAI', {
+          recordId: currentRecord ? currentRecord.id : '',
+          question: q,
+          activeContext: currentMode === 'student' ? 'student' : 'teaching',
+          providerMode: getProviderMode()
+        });
+        askAiHistory.push({ role: 'ai', text: res.answer, provider: res.provider });
+        renderAskAiMessages();
+      } catch (err) {
+        askAiHistory.push({ role: 'ai', text: '⚠️ Error: ' + err.message, provider: 'System' });
+        renderAskAiMessages();
+      }
+    }
+
+    async function appendClarificationToNote(idx) {
+      if (!currentRecord || !askAiHistory[idx]) return;
+      const answerText = askAiHistory[idx].text;
+      const prevQuestion = (idx > 0 && askAiHistory[idx - 1].role === 'user') ? askAiHistory[idx - 1].text : 'Additional Clarification';
+      const updatedMd = (currentRecord.teachingNoteMarkdown || '') +
+        '\n\n---\n### Additional Clarification: ' + prevQuestion + '\n\n' + answerText;
+      setLoading(true, 'Adding clarification to Teaching Note...');
+      try {
+        const updated = await callBackend('saveEditedSession', { recordId: currentRecord.id, updatedMarkdown: updatedMd });
+        updateLocalRecord(updated);
+        alert('Added to the end of your Teaching Note and saved to Drive!');
       } catch (err) {
         alert(err.message);
       } finally {
@@ -265,20 +629,391 @@
       }
     }
 
+    // Extra / Substitution Class Modal
+    function openExtraClassModal() {
+      document.getElementById('extraDateInput').value = document.getElementById('targetDate').value || new Date().toISOString().split('T')[0];
+      document.getElementById('extraCourseInput').value = '';
+      document.getElementById('extraTopicInput').value = '';
+      document.getElementById('extraSlotInput').value = 'Extra Hour';
+      document.getElementById('extraClassModal').style.display = 'flex';
+    }
+    function closeExtraClassModal() {
+      document.getElementById('extraClassModal').style.display = 'none';
+    }
+    async function submitExtraClass() {
+      const courseTitle = document.getElementById('extraCourseInput').value.trim();
+      const topicDescription = document.getElementById('extraTopicInput').value.trim();
+      const dateStr = document.getElementById('extraDateInput').value;
+      const timeSlot = document.getElementById('extraSlotInput').value.trim() || 'Extra Hour';
+      if (!courseTitle || !topicDescription) return alert('Please fill in both Course Name and Topic.');
+
+      closeExtraClassModal();
+      setLoading(true, 'Generating Extra Class Teaching Note...');
+      try {
+        const res = await callBackend('generateManualSession', {
+          courseTitle, topicDescription, dateStr, timeSlot, providerMode: getProviderMode()
+        });
+        if (res.record) {
+          currentMode = 'preview';
+          updateLocalRecord(res.record);
+        }
+        alert(res.message || 'Extra Class Note generated!');
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Delete Session
+    async function deleteCurrentSession() {
+      if (!currentRecord) return;
+      if (!confirm('Delete this class note from your dashboard?\n\n' + currentRecord.courseTitle + ' (' + currentRecord.classDate + ')\n\n(Any PDFs/Slides already saved in Drive remain safe.)')) return;
+      setLoading(true, 'Deleting class session...');
+      try {
+        const deletedId = currentRecord.id;
+        await callBackend('deleteSession', { recordId: deletedId });
+        allRecords = allRecords.filter(r => r.id !== deletedId);
+        currentRecord = allRecords.length ? allRecords[0] : null;
+        saveOfflineCache();
+        renderProgress();
+        renderList();
+        if (currentRecord) renderWorkspace();
+        else document.getElementById('workspace').innerHTML = '<p style="color:var(--muted);">Session deleted. Select another class or generate a new note.</p>';
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Dynamic Course Settings Modal
+    function openCourseModal() {
+      const container = document.getElementById('courseEditorRows');
+      container.innerHTML = '';
+      allCourses.forEach(c => addCourseRow(c.key, c.label, c.total));
+      document.getElementById('courseModal').style.display = 'flex';
+    }
+    function closeCourseModal() { document.getElementById('courseModal').style.display = 'none'; }
+    function addCourseRow(keyVal = '', labelVal = '', totalVal = 20) {
+      const container = document.getElementById('courseEditorRows');
+      const row = document.createElement('div');
+      row.className = 'course-row';
+      row.innerHTML = `
+        <input type="text" class="c-key" placeholder="e.g. B1" value="${String(keyVal).replace(/"/g, '&quot;')}">
+        <input type="text" class="c-label" placeholder="e.g. B1 Plant Diversity" value="${String(labelVal).replace(/"/g, '&quot;')}">
+        <input type="number" class="c-total" min="1" max="200" value="${totalVal}">
+        <button class="btn btn-danger" style="padding:7px 9px; justify-content:center;" onclick="this.parentElement.remove()" title="Remove">🗑️</button>
+      `;
+      container.appendChild(row);
+    }
+    async function saveCoursesFromModal() {
+      const rows = document.querySelectorAll('#courseEditorRows .course-row');
+      const updated = [];
+      for (const r of rows) {
+        const key = r.querySelector('.c-key').value.trim();
+        const label = r.querySelector('.c-label').value.trim() || key;
+        const total = parseInt(r.querySelector('.c-total').value, 10) || 20;
+        if (key) updated.push({ key, label, total });
+      }
+      if (!updated.length) return alert('Please add at least one course with a Calendar Keyword.');
+
+      setLoading(true, 'Saving courses to Google Drive...');
+      try {
+        const res = await callBackend('saveCoursesConfig', { courses: updated });
+        allCourses = res.courses || updated;
+        currentFilter = 'ALL';
+        saveOfflineCache();
+        renderProgress();
+        renderFilterPills();
+        renderList();
+        closeCourseModal();
+        alert(res.message || 'Courses saved!');
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
+    }
+
+    async function archiveYearNow() {
+      const yearLabel = prompt('Enter a name for this archive backup (e.g. 2026_27_OddSem):', new Date().getFullYear() + '_Backup');
+      if (!yearLabel) return;
+      if (!confirm('Are you sure? Current dashboard notes will be archived in Google Drive and the dashboard will start fresh.')) return;
+      setLoading(true, 'Archiving current academic year...');
+      try {
+        const res = await callBackend('archiveAcademicYear', { label: yearLabel });
+        allRecords = []; currentRecord = null; saveOfflineCache();
+        renderProgress(); renderList();
+        document.getElementById('workspace').innerHTML = '<p style="color:var(--muted);">New academic year started! Select a date above and click <strong>Generate Note</strong>.</p>';
+        closeCourseModal();
+        alert(res.message);
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
+    }
+
+    // 4-Digit Teacher PIN
+    function checkPinLock() {
+      const savedPin = localStorage.getItem('tmt_teacher_pin');
+      if (savedPin && savedPin.length === 4 && sessionStorage.getItem('tmt_unlocked') !== '1') {
+        document.getElementById('pinOverlay').style.display = 'flex';
+        setTimeout(() => document.getElementById('pinInput').focus(), 100);
+      }
+    }
+    function unlockPin() {
+      const savedPin = localStorage.getItem('tmt_teacher_pin');
+      const val = document.getElementById('pinInput').value.trim();
+      if (val === savedPin) {
+        sessionStorage.setItem('tmt_unlocked', '1');
+        document.getElementById('pinOverlay').style.display = 'none';
+        document.getElementById('pinInput').value = '';
+      } else {
+        alert('Incorrect PIN. Please try again.');
+        document.getElementById('pinInput').value = '';
+      }
+    }
+    function managePin() {
+      const existing = localStorage.getItem('tmt_teacher_pin');
+      if (existing) {
+        const choice = prompt('Teacher PIN is active. Enter a new 4-digit PIN to change it, or type CLEAR to remove PIN lock:');
+        if (choice === null) return;
+        if (choice.trim().toUpperCase() === 'CLEAR') {
+          localStorage.removeItem('tmt_teacher_pin');
+          alert('Teacher PIN lock removed.');
+        } else if (/^\d{4}$/.test(choice.trim())) {
+          localStorage.setItem('tmt_teacher_pin', choice.trim());
+          sessionStorage.setItem('tmt_unlocked', '1');
+          alert('New 4-digit Teacher PIN saved.');
+        } else { alert('Please enter exactly 4 digits or CLEAR.'); }
+      } else {
+        const newPin = prompt('Set a 4-digit Teacher PIN to lock TMT CLASSES (e.g., 2026):');
+        if (newPin && /^\d{4}$/.test(newPin.trim())) {
+          localStorage.setItem('tmt_teacher_pin', newPin.trim());
+          sessionStorage.setItem('tmt_unlocked', '1');
+          alert('4-digit Teacher PIN enabled!');
+        } else if (newPin !== null) { alert('PIN must be exactly 4 digits.'); }
+      }
+    }
+
+    // Dark Board & Focus Mode
+    function toggleDarkBoard() {
+      document.body.classList.toggle('dark-board');
+      const isDark = document.body.classList.contains('dark-board');
+      localStorage.setItem('tmt_dark_board', isDark ? '1' : '0');
+      const btn = document.getElementById('darkBtn');
+      if (btn) btn.textContent = isDark ? '☀️ Light' : '🌗 Dark';
+    }
+    function toggleFocusMode(forceState) {
+      const next = typeof forceState === 'boolean' ? forceState : !document.body.classList.contains('focus-mode');
+      document.body.classList.toggle('focus-mode', next);
+      if (next && noteZoom < 1.2) { noteZoom = 1.3; applyZoom(); }
+      else if (!next) { toggleDrawMode(false); }
+    }
+
+    // Annotation Canvas
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    let drawingActive = false, isDrawing = false, strokeColor = '#ef4444', strokeWidth = 3, strokeAlpha = 1;
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    function setDrawStyle(c, w, a) { strokeColor = c; strokeWidth = w; strokeAlpha = a; }
+    function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    function toggleDrawMode(forceState) {
+      drawingActive = typeof forceState === 'boolean' ? forceState : !drawingActive;
+      canvas.classList.toggle('active', drawingActive);
+      document.getElementById('drawToolbar').classList.toggle('visible', drawingActive);
+      if (drawingActive) resizeCanvas();
+    }
+    function getPoint(e) {
+      return (e.touches && e.touches[0]) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : { x: e.clientX, y: e.clientY };
+    }
+    function startDraw(e) {
+      if (!drawingActive) return;
+      isDrawing = true;
+      const pt = getPoint(e);
+      ctx.beginPath(); ctx.moveTo(pt.x, pt.y);
+      ctx.strokeStyle = strokeColor; ctx.lineWidth = strokeWidth; ctx.globalAlpha = strokeAlpha;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    }
+    function moveDraw(e) {
+      if (!isDrawing || !drawingActive) return;
+      e.preventDefault();
+      const pt = getPoint(e);
+      ctx.lineTo(pt.x, pt.y); ctx.stroke();
+    }
+    function endDraw() { isDrawing = false; ctx.closePath(); }
+    canvas.addEventListener('mousedown', startDraw); canvas.addEventListener('mousemove', moveDraw); canvas.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false }); canvas.addEventListener('touchmove', moveDraw, { passive: false }); canvas.addEventListener('touchend', endDraw);
+
+    // Zoom, Lightbox, QR
+    function applyZoom() {
+      const p1 = document.getElementById('previewArea'), p2 = document.getElementById('studentPreviewArea'), lbl = document.getElementById('zoomLabel');
+      if (p1) p1.style.fontSize = (0.98 * noteZoom) + 'rem';
+      if (p2) p2.style.fontSize = (0.98 * noteZoom) + 'rem';
+      if (lbl) lbl.textContent = Math.round(noteZoom * 100) + '%';
+    }
+    function changeZoom(delta) { noteZoom = Math.min(2.4, Math.max(0.7, +(noteZoom + delta).toFixed(2))); applyZoom(); }
+    function resetZoom() { noteZoom = 1.0; applyZoom(); }
+    function openLightbox(src) { document.getElementById('lightboxImg').src = src; document.getElementById('imageLightbox').style.display = 'flex'; }
+    function closeLightbox() { document.getElementById('imageLightbox').style.display = 'none'; document.getElementById('lightboxImg').src = ''; }
+    function openQrModal() {
+      if (!currentRecord || !currentRecord.studentPdfUrl) return alert('Please generate the Student Study PDF first to display its QR code.');
+      document.getElementById('qrTopicLabel').textContent = currentRecord.courseTitle + ' — ' + currentRecord.topicDescription;
+      new QRious({ element: document.getElementById('qrCanvas'), value: currentRecord.studentPdfUrl, size: 260, level: 'M' });
+      document.getElementById('qrModal').style.display = 'flex';
+    }
+    function closeQrModal() { document.getElementById('qrModal').style.display = 'none'; }
+
+    document.addEventListener('click', function(e) {
+      if (e.target && e.target.tagName === 'IMG' && (e.target.closest('#previewArea') || e.target.closest('#studentPreviewArea'))) {
+        openLightbox(e.target.src);
+      }
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') { closeLightbox(); closeQrModal(); closeCourseModal(); closeExtraClassModal(); closeAskAiDrawer(); }
+    });
+
+    function renderMarkdownSafe(md) {
+      let html = marked.parse(md || '');
+      html = html.replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, function(_, code) {
+        const decoded = code.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+        return '<div class="mermaid">' + decoded + '</div>';
+      });
+      return html;
+    }
+    function runMermaidDiagrams() { if (window.mermaid) { try { mermaid.run({ querySelector: '.mermaid' }); } catch (e) {} } }
+
+    function getApiUrl() {
+      const saved = localStorage.getItem('tmt_api_url');
+      if (saved && saved.startsWith('https://')) return saved;
+      if (DEFAULT_API_URL && DEFAULT_API_URL.startsWith('https://')) return DEFAULT_API_URL;
+      return '';
+    }
+    function configureApiUrl() {
+      const current = getApiUrl();
+      const entered = prompt('Paste your Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec):', current);
+      if (entered && entered.trim().startsWith('https://')) {
+        localStorage.setItem('tmt_api_url', entered.trim());
+        alert('API URL saved! Loading your classes...');
+        loadDashboard();
+      } else if (entered !== null) { alert('Please enter a valid https:// Apps Script Web App URL.'); }
+    }
+    async function callBackend(action, payload) {
+      const url = getApiUrl();
+      if (!url) { configureApiUrl(); throw new Error('Apps Script Web App URL is not set yet. Click "⚙️ API" in the header.'); }
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload || {} })
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'Backend error occurred.');
+      return json.data;
+    }
+
+    function saveOfflineCache() {
+      try {
+        localStorage.setItem('tmt_offline_records', JSON.stringify(allRecords));
+        localStorage.setItem('tmt_offline_courses', JSON.stringify(allCourses));
+      } catch (e) {}
+    }
+    function loadOfflineCache() {
+      try {
+        const rawC = localStorage.getItem('tmt_offline_courses');
+        if (rawC) { const parsedC = JSON.parse(rawC); if (Array.isArray(parsedC) && parsedC.length) allCourses = parsedC; }
+        const rawR = localStorage.getItem('tmt_offline_records');
+        if (rawR) allRecords = JSON.parse(rawR);
+        renderProgress(); renderFilterPills(); renderList();
+        if (allRecords.length > 0 && !currentRecord) selectRecord(allRecords[0].id);
+      } catch (e) {}
+    }
+
+    window.onload = () => {
+      checkPinLock(); updateOnlineStatus();
+      if (localStorage.getItem('tmt_dark_board') === '1') toggleDarkBoard();
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      document.getElementById('targetDate').value = tomorrow.toISOString().split('T')[0];
+
+      loadOfflineCache();
+      if (getApiUrl() && navigator.onLine) loadDashboard();
+      else if (!getApiUrl()) {
+        document.getElementById('sessionList').innerHTML =
+          '<div class="session-card">Click <strong>⚙️ API</strong> at the top right and paste your Google Apps Script Web App URL.</div>';
+      }
+    };
+
+    function getProviderMode() { return document.getElementById('providerSelect').value || 'auto'; }
+    function setLoading(show, msg) {
+      const el = document.getElementById('loader');
+      el.textContent = msg || 'Processing with AI... Please wait';
+      el.style.display = show ? 'flex' : 'none';
+    }
+
+    async function loadDashboard() {
+      setLoading(true, 'Syncing classes & courses from Google Drive...');
+      try {
+        const res = await callBackend('getDashboardData');
+        allRecords = res.records || [];
+        if (Array.isArray(res.courses) && res.courses.length) allCourses = res.courses;
+        saveOfflineCache(); renderProgress(); renderFilterPills(); renderList();
+        if (allRecords.length > 0 && !currentRecord) selectRecord(allRecords[0].id);
+        else if (currentRecord) {
+          const refreshed = allRecords.find(r => r.id === currentRecord.id);
+          if (refreshed) selectRecord(refreshed.id);
+        }
+      } catch (err) {
+        if (allRecords.length > 0) document.getElementById('offlineBanner').style.display = 'block';
+        else alert(err.message);
+      } finally { setLoading(false); }
+    }
+
+    function renderProgress() {
+      const strip = document.getElementById('progressStrip');
+      strip.innerHTML = allCourses.map(c => {
+        const taughtCount = allRecords.filter(r => r.taught && (r.courseTitle || '').toLowerCase().indexOf(c.key.toLowerCase()) !== -1).length;
+        const pct = Math.min(100, Math.round((taughtCount / (c.total || 20)) * 100));
+        return `
+          <div class="prog-card">
+            <div class="prog-title"><span>${c.label}</span><span>${taughtCount}/${c.total}</span></div>
+            <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFilterPills() {
+      const container = document.getElementById('filterPills');
+      let html = `<button class="pill ${currentFilter === 'ALL' ? 'active' : ''}" onclick="setCourseFilter('ALL')">All</button>`;
+      html += allCourses.map(c =>
+        `<button class="pill ${currentFilter === c.key ? 'active' : ''}" onclick="setCourseFilter('${c.key.replace(/'/g, "\\'")}')">${c.key}</button>`
+      ).join('');
+      container.innerHTML = html;
+    }
+    function setCourseFilter(filterKey) { currentFilter = filterKey; renderFilterPills(); renderList(); }
+
     function renderList() {
       const list = document.getElementById('sessionList');
-      if (!allRecords.length) {
-        list.innerHTML = '<div class="session-card">No generated classes yet. Click "Generate Note" above.</div>';
-        return;
-      }
-      list.innerHTML = allRecords.map(r => `
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const filtered = allRecords.filter(r => {
+        const matchesCourse = currentFilter === 'ALL' || (r.courseTitle || '').toLowerCase().indexOf(currentFilter.toLowerCase()) !== -1;
+        const matchesSearch = !q ||
+          (r.courseTitle || '').toLowerCase().indexOf(q) !== -1 ||
+          (r.topicDescription || '').toLowerCase().indexOf(q) !== -1 ||
+          (r.classDate || '').toLowerCase().indexOf(q) !== -1;
+        return matchesCourse && matchesSearch;
+      });
+      if (!filtered.length) { list.innerHTML = '<div class="session-card">No matching classes found.</div>'; return; }
+      list.innerHTML = filtered.map(r => `
         <div class="session-card ${currentRecord && currentRecord.id === r.id ? 'active' : ''}" onclick="selectRecord('${r.id}')">
-          <div class="badge">${r.classDate} • ${r.timeSlot}</div>
-          <div style="font-weight:700; font-size:0.96rem;">${r.courseTitle}</div>
-          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">${r.topicDescription}</div>
-          <div style="margin-top:6px; font-size:0.74rem; color:#475569;">
-            ${r.slidesGenerated ? '🎞️ Slides Ready ' : ''}
-            ${r.studentPdfGenerated ? '📚 Study PDF Ready' : ''}
+          <div>
+            <span class="badge">${r.classDate} • ${r.timeSlot}</span>
+            ${r.taught ? '<span class="badge badge-taught">✓ Taught</span>' : ''}
+          </div>
+          <div style="font-weight:700; font-size:0.94rem;">${r.courseTitle}</div>
+          <div style="font-size:0.79rem; color:var(--muted); margin-top:3px;">${r.topicDescription}</div>
+          <div style="margin-top:5px; font-size:0.73rem; color:var(--muted);">
+            ${r.slidesGenerated ? '🎞️ Slides ' : ''}
+            ${r.studentPdfGenerated ? '📚 PDF ' : ''}
+            ${(r.quizData && r.quizData.length) ? '⚡ Quiz' : ''}
           </div>
         </div>
       `).join('');
@@ -286,14 +1021,15 @@
 
     function selectRecord(id) {
       currentRecord = allRecords.find(r => r.id === id);
+      quizIndex = 0; quizSelected = null; quizRevealed = false;
+      askAiHistory = [];
+      renderAskAiMessages();
       renderList();
       renderWorkspace();
     }
 
     function shareToWhatsApp() {
-      if (!currentRecord || !currentRecord.studentPdfUrl) {
-        return alert('Please generate the Student Study PDF first.');
-      }
+      if (!currentRecord || !currentRecord.studentPdfUrl) return alert('Please generate the Student Study PDF first.');
       const msg = [
         '📚 *Study Material — ' + currentRecord.courseTitle + '*',
         '📅 Date: ' + currentRecord.classDate + ' (' + currentRecord.timeSlot + ')',
@@ -303,6 +1039,46 @@
         currentRecord.studentPdfUrl
       ].join('\n');
       window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    function renderQuizHtml() {
+      const qs = (currentRecord && currentRecord.quizData) ? currentRecord.quizData : [];
+      if (!qs.length) {
+        return '<div class="quiz-card"><p style="color:var(--muted); margin-top:0;">No 5-Minute Quiz generated for this class yet.</p><button class="btn btn-purple" onclick="generateQuizNow()">⚡ Generate 5-Minute MCQ Quiz</button></div>';
+      }
+      const q = qs[quizIndex];
+      const optsHtml = (q.options || []).map((opt, idx) => {
+        let cls = 'quiz-opt';
+        if (quizRevealed) {
+          if (idx === q.answerIndex) cls += ' correct';
+          else if (idx === quizSelected) cls += ' wrong';
+        } else if (idx === quizSelected) cls += ' selected';
+        return `<button class="${cls}" onclick="selectQuizOption(${idx})">${String.fromCharCode(65 + idx)}. ${opt}</button>`;
+      }).join('');
+
+      return `
+        <div class="quiz-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="badge">Question ${quizIndex + 1} of ${qs.length}</span>
+            <button class="btn btn-outline" style="padding:4px 10px; font-size:0.78rem;" onclick="generateQuizNow()">🔄 Regenerate Quiz</button>
+          </div>
+          <h3 style="margin:6px 0 14px; font-size:1.2rem;">${q.question}</h3>
+          <div>${optsHtml}</div>
+          ${quizRevealed ? `<div style="margin-top:12px; padding:12px; border-radius:8px; background:rgba(22,163,74,0.12); border-left:4px solid #16a34a;"><strong>Explanation:</strong> ${q.explanation || ''}</div>` : ''}
+          <div style="display:flex; justify-content:space-between; margin-top:16px; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="navQuiz(-1)" ${quizIndex === 0 ? 'disabled' : ''}>◀ Previous</button>
+            <button class="btn btn-accent" onclick="revealQuizAnswer()">💡 Reveal Answer</button>
+            <button class="btn btn-primary" onclick="navQuiz(1)" ${quizIndex >= qs.length - 1 ? 'disabled' : ''}>Next ▶</button>
+          </div>
+        </div>
+      `;
+    }
+    function selectQuizOption(idx) { if (quizRevealed) return; quizSelected = idx; renderWorkspace(); }
+    function revealQuizAnswer() { quizRevealed = true; renderWorkspace(); }
+    function navQuiz(delta) {
+      const qs = (currentRecord && currentRecord.quizData) ? currentRecord.quizData : [];
+      quizIndex = Math.min(qs.length - 1, Math.max(0, quizIndex + delta));
+      quizSelected = null; quizRevealed = false; renderWorkspace();
     }
 
     function renderWorkspace() {
@@ -319,86 +1095,125 @@
       `).join('');
 
       const slideBtns = currentRecord.slidesGenerated && currentRecord.pptxDownloadUrl
-        ? `<a class="btn btn-primary" href="${currentRecord.pptxDownloadUrl}" target="_blank">📥 Download PPTX</a>
-           <a class="btn btn-outline" href="${currentRecord.presentationUrl}" target="_blank">🖥️ Open Slides</a>`
-        : `<button class="btn btn-accent" onclick="generateSlidesNow()">🎞️ Generate Slides</button>`;
+        ? `<a class="btn btn-primary" href="${currentRecord.pptxDownloadUrl}" target="_blank">📥 PPTX</a>
+           <a class="btn btn-outline" href="${currentRecord.presentationUrl}" target="_blank">🖥️ Slides</a>`
+        : `<button class="btn btn-accent" onclick="generateSlidesNow()">🎞️ Slides</button>`;
 
       const pdfBtns = currentRecord.studentPdfGenerated && currentRecord.studentPdfUrl
-        ? `<a class="btn btn-blue" href="${currentRecord.studentPdfUrl}" target="_blank">📄 View Study PDF</a>
-           <button class="btn btn-whatsapp" onclick="shareToWhatsApp()">📲 Share PDF on WhatsApp</button>`
-        : `<button class="btn btn-blue" onclick="generateStudentPdfNow()">📚 Generate Student Study PDF</button>`;
+        ? `<a class="btn btn-blue" href="${currentRecord.studentPdfUrl}" target="_blank">📄 PDF</a>
+           <button class="btn btn-dark" onclick="openQrModal()">📱 PDF QR</button>
+           <button class="btn btn-whatsapp" onclick="shareToWhatsApp()">📲 WhatsApp</button>`
+        : `<button class="btn btn-blue" onclick="generateStudentPdfNow()">📚 Student PDF</button>`;
 
       ws.innerHTML = `
-        <div style="margin-bottom:12px;">
-          <span class="badge">${currentRecord.classDate} | ${currentRecord.timeSlot}</span>
-          ${currentRecord.lastProvider ? `<span class="badge badge-info">AI: ${currentRecord.lastProvider}</span>` : ''}
-          <h2 style="margin:4px 0; font-size:1.22rem;">${currentRecord.courseTitle}</h2>
-          <div style="font-size:0.88rem; color:var(--muted);">${currentRecord.topicDescription}</div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div>
+            <span class="badge">${currentRecord.classDate} | ${currentRecord.timeSlot}</span>
+            ${currentRecord.lastProvider ? `<span class="badge badge-info">AI: ${currentRecord.lastProvider}</span>` : ''}
+            <h2 style="margin:4px 0; font-size:1.25rem;">${currentRecord.courseTitle}</h2>
+            <div style="font-size:0.88rem; color:var(--muted);">${currentRecord.topicDescription}</div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:0.84rem; cursor:pointer; background:var(--surface); padding:7px 11px; border-radius:8px; border:1px solid var(--border);">
+              <input type="checkbox" ${currentRecord.taught ? 'checked' : ''} onchange="toggleTaughtNow(this.checked)"> ✓ Taught
+            </label>
+            <button class="btn btn-danger" style="padding:7px 10px; font-size:0.82rem;" onclick="deleteCurrentSession()" title="Delete this class note">🗑️ Delete</button>
+          </div>
         </div>
 
         <div class="action-bar">
+          <button class="btn btn-primary" onclick="toggleFocusMode(true)">🖥️ Focus Mode</button>
+          <button class="btn btn-dark" onclick="toggleDrawMode()">🖍️ Draw</button>
+          <button class="btn btn-purple" onclick="openAskAiDrawer()">💬 Ask AI</button>
           ${slideBtns}
           ${pdfBtns}
-          <button class="btn btn-purple" onclick="exportNotebookLMNow()">📓 Export to NotebookLM</button>
+          <button class="btn btn-outline" onclick="exportNotebookLMNow()">📓 NotebookLM</button>
         </div>
 
         <div class="ai-box">
-          <strong style="font-size:0.9rem; color:#92400e;">✨ Refine Teaching Note with AI Prompt</strong>
-          <textarea id="aiPromptInput" placeholder="e.g., Add a comparative table on Kerala medicinal plants, simplify explanations, or add 2 more essay questions..."></textarea>
-          <div style="margin-top:8px; display:flex; justify-content:flex-end;">
-            <button class="btn btn-accent" onclick="runAiRefinement()">🚀 Apply AI Prompt to Note</button>
+          <strong style="font-size:0.88rem; color:#b45309;">✨ Refine Teaching Note with AI Prompt</strong>
+          <textarea id="aiPromptInput" placeholder="e.g., Add a Mermaid flowchart for extraction, expand enzyme inhibition with examples..."></textarea>
+          <div style="margin-top:7px; display:flex; justify-content:flex-end;">
+            <button class="btn btn-accent" onclick="runAiRefinement()">🚀 Apply AI Prompt</button>
           </div>
         </div>
 
         <div class="tabs">
           <button class="tab ${currentMode === 'preview' ? 'active' : ''}" onclick="switchTab('preview')">📖 Teaching Note</button>
-          <button class="tab ${currentMode === 'edit' ? 'active' : ''}" onclick="switchTab('edit')">✏️ Edit Note</button>
+          <button class="tab ${currentMode === 'edit' ? 'active' : ''}" onclick="switchTab('edit')">✏️ Edit</button>
           <button class="tab ${currentMode === 'slides' ? 'active' : ''}" onclick="switchTab('slides')">🎞️ Slides (${(currentRecord.slidesData || []).length ? (currentRecord.slidesData.length + 1) : '0'})</button>
-          <button class="tab ${currentMode === 'student' ? 'active' : ''}" onclick="switchTab('student')">📚 Student Study Note</button>
+          <button class="tab ${currentMode === 'student' ? 'active' : ''}" onclick="switchTab('student')">📚 Student Note</button>
+          <button class="tab ${currentMode === 'quiz' ? 'active' : ''}" onclick="switchTab('quiz')">⚡ 5-Min Quiz</button>
+          <div class="zoom-controls">
+            <button onclick="changeZoom(-0.15)" title="Zoom Out">A-</button>
+            <span id="zoomLabel" style="font-size:0.78rem; font-weight:700; min-width:36px; text-align:center;">${Math.round(noteZoom * 100)}%</span>
+            <button onclick="changeZoom(0.15)" title="Zoom In">A+</button>
+            <button onclick="resetZoom()" title="Reset Zoom">↺</button>
+          </div>
         </div>
 
         <div id="previewArea" style="display:${currentMode === 'preview' ? 'block' : 'none'};">
-          ${marked.parse(currentRecord.teachingNoteMarkdown || '')}
+          ${renderMarkdownSafe(currentRecord.teachingNoteMarkdown || '')}
         </div>
 
         <div id="editContainer" style="display:${currentMode === 'edit' ? 'block' : 'none'};">
           <textarea id="editorArea">${currentRecord.teachingNoteMarkdown || ''}</textarea>
           <div style="margin-top:10px; display:flex; justify-content:flex-end;">
-            <button class="btn btn-primary" onclick="saveManualEdit()">💾 Save Changes to Drive</button>
+            <button class="btn btn-primary" onclick="saveManualEdit()">💾 Save Changes</button>
           </div>
         </div>
 
         <div id="slidesContainer" style="display:${currentMode === 'slides' ? 'block' : 'none'};">
-          ${slidesHtml || '<p style="color:var(--muted);">Slides not generated yet. Click "Generate Slides" above.</p>'}
+          ${slidesHtml || '<p style="color:var(--muted);">Slides not generated yet. Click "Slides" above.</p>'}
         </div>
 
         <div id="studentPreviewArea" style="display:${currentMode === 'student' ? 'block' : 'none'};">
           ${currentRecord.studentNoteMarkdown
-            ? marked.parse(currentRecord.studentNoteMarkdown)
-            : '<p style="color:var(--muted);">Student Study Material PDF not generated yet. Click "Generate Student Study PDF" above.</p>'}
+            ? renderMarkdownSafe(currentRecord.studentNoteMarkdown)
+            : '<p style="color:var(--muted);">Student Study Material PDF not generated yet. Click "Student PDF" above.</p>'}
+        </div>
+
+        <div id="quizContainer" style="display:${currentMode === 'quiz' ? 'block' : 'none'};">
+          ${renderQuizHtml()}
         </div>
       `;
+      applyZoom();
+      setTimeout(runMermaidDiagrams, 60);
     }
 
-    function switchTab(mode) {
-      currentMode = mode;
-      renderWorkspace();
+    function switchTab(mode) { currentMode = mode; renderWorkspace(); }
+
+    async function toggleTaughtNow(isChecked) {
+      if (!currentRecord) return;
+      currentRecord.taught = isChecked;
+      renderProgress(); renderList(); saveOfflineCache();
+      try { await callBackend('toggleTaughtStatus', { recordId: currentRecord.id, taught: isChecked }); }
+      catch (err) { alert('Saved locally, but cloud sync failed: ' + err.message); }
+    }
+
+    async function generateQuizNow() {
+      const dateVal = document.getElementById('targetDate').value;
+      const recId = currentRecord ? currentRecord.id : '';
+      setLoading(true, 'Generating 5-Minute Interactive MCQ Quiz...');
+      try {
+        const updated = await callBackend('generateQuizForSession', { recordId: recId, dateStr: dateVal, providerMode: getProviderMode() });
+        quizIndex = 0; quizSelected = null; quizRevealed = false; currentMode = 'quiz';
+        updateLocalRecord(updated);
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
     }
 
     async function generateNotesNow() {
       const dateVal = document.getElementById('targetDate').value;
       if (!dateVal) return alert('Select a date first.');
-      setLoading(true, 'Generating 45–50 min Teaching Note...');
+      setLoading(true, 'Generating detailed Teaching Note & Flowchart...');
       try {
         const res = await callBackend('generateNotesForDate', { dateStr: dateVal, providerMode: getProviderMode() });
         alert(res.message || 'Teaching Note generated!');
         if (res.created && res.created[0]) currentRecord = res.created[0];
         await loadDashboard();
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
     }
 
     async function generateSlidesNow() {
@@ -408,29 +1223,22 @@
       try {
         const updated = await callBackend('generateSlidesForSession', { recordId: recId, dateStr: dateVal, providerMode: getProviderMode() });
         updateLocalRecord(updated);
-        alert('Widescreen presentation slides generated via ' + (updated.lastProvider || 'AI') + '!');
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        setLoading(false);
-      }
+        alert('Slides generated via ' + (updated.lastProvider || 'AI') + '!');
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
     }
 
     async function generateStudentPdfNow() {
       const dateVal = document.getElementById('targetDate').value;
       const recId = currentRecord ? currentRecord.id : '';
-      setLoading(true, 'Generating Student Study PDF (Simple English + Tables + Images)...');
+      setLoading(true, 'Generating Detailed Student Study PDF...');
       try {
         const updated = await callBackend('generateStudentStudyPdf', { recordId: recId, dateStr: dateVal, providerMode: getProviderMode() });
-        updateLocalRecord(updated);
         currentMode = 'student';
-        renderWorkspace();
-        alert('Student Study PDF is ready! Click "Share PDF on WhatsApp" to send it to your students.');
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        setLoading(false);
-      }
+        updateLocalRecord(updated);
+        alert('Student Study PDF is ready! Use "📱 PDF QR" in class or "📲 WhatsApp" to share.');
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
     }
 
     async function exportNotebookLMNow() {
@@ -441,12 +1249,9 @@
         const res = await callBackend('exportToNotebookLM', { recordId: recId, dateStr: dateVal });
         if (res.record) updateLocalRecord(res.record);
         window.open(res.notebookLmUrl, '_blank');
-        alert('Google Doc saved in Drive (NotebookLM_Sources):\n\n' + res.docName + '\n\nIn NotebookLM, click "Add source -> Google Drive" and select this document!');
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        setLoading(false);
-      }
+        alert('Saved in Drive (NotebookLM_Sources):\n' + res.docName);
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
     }
 
     async function runAiRefinement() {
@@ -456,12 +1261,9 @@
       try {
         const updated = await callBackend('refineSessionWithAI', { recordId: currentRecord.id, userPrompt: promptText, providerMode: getProviderMode() });
         updateLocalRecord(updated);
-        alert('Teaching note updated via ' + (updated.lastProvider || 'AI') + '!');
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        setLoading(false);
-      }
+        alert('Teaching note updated!');
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
     }
 
     async function saveManualEdit() {
@@ -469,15 +1271,11 @@
       setLoading(true, 'Saving changes to Drive...');
       try {
         const updated = await callBackend('saveEditedSession', { recordId: currentRecord.id, updatedMarkdown: updatedMd });
-        updateLocalRecord(updated);
         currentMode = 'preview';
-        renderWorkspace();
+        updateLocalRecord(updated);
         alert('Changes saved successfully!');
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
     }
 
     function updateLocalRecord(updated) {
@@ -485,6 +1283,8 @@
       if (idx !== -1) allRecords[idx] = updated;
       else allRecords.unshift(updated);
       currentRecord = updated;
+      saveOfflineCache();
+      renderProgress();
       renderList();
       renderWorkspace();
     }
@@ -494,11 +1294,8 @@
       try {
         const msg = await callBackend('setupDailyTrigger');
         alert(msg);
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) { alert(err.message); }
+      finally { setLoading(false); }
     }
   </script>
 </body>
