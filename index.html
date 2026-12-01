@@ -12,8 +12,8 @@
   <link rel="apple-touch-icon" href="./icon-512.png">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
   <style>
@@ -544,8 +544,12 @@
     window.addEventListener('offline', updateOnlineStatus);
 
     // KaTeX Math Renderer Helper
-    function renderMathOn(el) {
-      if (!el || !window.renderMathInElement) return;
+    function renderMathOn(el, attempt) {
+      if (!el) return;
+      if (!window.renderMathInElement) {
+        if ((attempt || 0) < 10) setTimeout(() => renderMathOn(el, (attempt || 0) + 1), 250);
+        return;
+      }
       try {
         renderMathInElement(el, {
           delimiters: [
@@ -893,7 +897,21 @@
     });
 
     function renderMarkdownSafe(md) {
-      let html = marked.parse(md || '');
+      const mathBlocks = [];
+      let safeMd = String(md || '');
+      // Protect display math $$...$$ and inline math $...$ before marked.parse()
+      safeMd = safeMd.replace(/\$\$([\s\S]+?)\$\$/g, function(m) {
+        mathBlocks.push(m);
+        return '@@MATH_BLOCK_' + (mathBlocks.length - 1) + '@@';
+      });
+      safeMd = safeMd.replace(/\$([^\$\n]+?)\$/g, function(m) {
+        mathBlocks.push(m);
+        return '@@MATH_BLOCK_' + (mathBlocks.length - 1) + '@@';
+      });
+      let html = marked.parse(safeMd);
+      html = html.replace(/@@MATH_BLOCK_(\d+)@@/g, function(_, idx) {
+        return mathBlocks[parseInt(idx, 10)] || '';
+      });
       html = html.replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, function(_, code) {
         const decoded = code.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"');
         return '<div class="mermaid">' + decoded + '</div>';
