@@ -380,6 +380,30 @@
       display: none; background: var(--primary-soft); color: var(--primary); border: 1px solid #c5dad0; padding: 10px 16px;
       border-radius: 10px; margin-bottom: 14px; justify-content: space-between; align-items: center; font-size: 0.86rem; font-weight: 600;
     }
+
+    /* Voice Mic Recording State & Live Status */
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+    .btn-mic-recording {
+      background: #dc2626 !important; color: #ffffff !important; border-color: #dc2626 !important;
+      animation: micPulse 1.3s infinite;
+    }
+    .voice-lang-select {
+      padding: 8px 9px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    #voiceStatusBanner {
+      display: none; margin-top: 8px; padding: 8px 12px; border-radius: 8px;
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      font-size: 0.82rem; font-weight: 600; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    body.dark-board #voiceStatusBanner {
+      background: rgba(185, 28, 28, 0.2); border-color: rgba(248, 113, 113, 0.35); color: #fecaca;
+    }
+
   </style>
 </head>
 <body>
@@ -561,9 +585,17 @@
     <!-- AI COMMAND BAR -->
     <div class="agent-bar">
       <div class="agent-input-row">
-        <input type="text" id="agentCommandInput" placeholder="Ask AI: generate notes, refine current note, postpone class, create question paper, collect references, or analyze data..." onkeydown="if(event.key==='Enter') runAgentCommand()">
-        <button class="btn btn-outline" onclick="startVoiceCommand()" title="Voice Command">🎙️ Voice</button>
+        <input type="text" id="agentCommandInput" placeholder="Ask AI in English or Malayalam: generate notes for a specific class, postpone class, create question paper, collect references, or analyze data..." onkeydown="if(event.key==='Enter') runAgentCommand()">
+        <select id="voiceLangSelect" class="voice-lang-select" title="Voice Input Language">
+          <option value="ml-IN">ML / EN</option>
+          <option value="en-IN">English</option>
+        </select>
+        <button class="btn btn-outline" id="voiceBtn" onclick="toggleVoiceCommand()" title="Tap to Start/Stop Voice Input">🎙️ Voice</button>
         <button class="btn btn-primary" onclick="runAgentCommand()">Run Prompt</button>
+      </div>
+      <div id="voiceStatusBanner">
+        <span id="voiceStatusText">🔴 Microphone is ON — Speak now...</span>
+        <button class="btn btn-danger" style="padding:3px 9px; font-size:0.75rem;" onclick="stopVoiceCommand()">Stop Mic</button>
       </div>
       <div class="agent-log" id="agentLog"></div>
     </div>
@@ -1628,16 +1660,116 @@
       });
     }
 
-    function startVoiceCommand() {
+    let voiceRec = null;
+    let isVoiceListening = false;
+    let voiceFinalText = '';
+
+    function playMicTone(freq, durationMs) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + durationMs / 1000);
+      } catch (e) {}
+    }
+
+    function updateVoiceUI(listening, statusMsg) {
+      const btn = document.getElementById('voiceBtn');
+      const banner = document.getElementById('voiceStatusBanner');
+      const statusTxt = document.getElementById('voiceStatusText');
+      if (btn) {
+        if (listening) {
+          btn.classList.add('btn-mic-recording');
+          btn.textContent = '🔴 Stop Mic';
+        } else {
+          btn.classList.remove('btn-mic-recording');
+          btn.textContent = '🎙️ Voice';
+        }
+      }
+      if (banner) banner.style.display = listening ? 'flex' : 'none';
+      if (statusTxt && statusMsg) statusTxt.textContent = statusMsg;
+    }
+
+    function stopVoiceCommand() {
+      isVoiceListening = false;
+      updateVoiceUI(false);
+      if (voiceRec) {
+        try { voiceRec.stop(); } catch (e) {}
+      }
+      playMicTone(440, 140);
+    }
+
+    function toggleVoiceCommand() {
+      if (isVoiceListening) {
+        stopVoiceCommand();
+        return;
+      }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return alert('Voice recognition is supported in Chrome / Edge browsers.');
-      const rec = new SR();
-      rec.lang = 'en-IN';
-      rec.onresult = (e) => { document.getElementById('agentCommandInput').value = e.results[0][0].transcript; };
-      rec.start();
+      if (!SR) return alert('Voice recognition is supported in Google Chrome or Microsoft Edge.');
+
+      const inputEl = document.getElementById('agentCommandInput');
+      const langVal = (document.getElementById('voiceLangSelect') && document.getElementById('voiceLangSelect').value) || 'ml-IN';
+      voiceFinalText = inputEl.value.trim() ? (inputEl.value.trim() + ' ') : '';
+
+      voiceRec = new SR();
+      voiceRec.lang = langVal;
+      voiceRec.continuous = true;
+      voiceRec.interimResults = true;
+
+      voiceRec.onstart = () => {
+        isVoiceListening = true;
+        updateVoiceUI(true, '🔴 Mic is ON (' + (langVal === 'ml-IN' ? 'Malayalam / English' : 'English') + ') — Speak now... Tap "Stop Mic" or "Run Prompt" when done.');
+        playMicTone(880, 160);
+      };
+
+      voiceRec.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const transcript = e.results[i][0].transcript;
+          if (e.results[i].isFinal) {
+            voiceFinalText += transcript + ' ';
+          } else {
+            interim += transcript;
+          }
+        }
+        inputEl.value = (voiceFinalText + interim).trim();
+      };
+
+      voiceRec.onerror = (e) => {
+        if (e.error === 'not-allowed') {
+          isVoiceListening = false;
+          updateVoiceUI(false);
+          alert('Microphone permission denied. Please allow microphone access in browser settings.');
+        }
+      };
+
+      voiceRec.onend = () => {
+        // Automatically keep listening if user hasn't tapped Stop Mic yet (prevents premature cutoff on pauses)
+        if (isVoiceListening) {
+          try { voiceRec.start(); } catch (e) { isVoiceListening = false; updateVoiceUI(false); }
+        } else {
+          updateVoiceUI(false);
+        }
+      };
+
+      try {
+        voiceRec.start();
+      } catch (e) {
+        alert('Could not start microphone: ' + e.message);
+      }
     }
 
     async function runAgentCommand() {
+      if (isVoiceListening) stopVoiceCommand();
       const cmd = document.getElementById('agentCommandInput').value.trim();
       if (!cmd) return alert('Type or speak a command for the AI Agent.');
       const logEl = document.getElementById('agentLog');
