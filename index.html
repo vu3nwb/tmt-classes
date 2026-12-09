@@ -585,7 +585,7 @@
     <!-- AI COMMAND BAR -->
     <div class="agent-bar">
       <div class="agent-input-row">
-        <input type="text" id="agentCommandInput" placeholder="Ask AI in English or Malayalam: generate notes for a specific class, postpone class, create question paper, collect references, or analyze data..." onkeydown="if(event.key==='Enter') runAgentCommand()">
+        <input type="text" id="agentCommandInput" placeholder="Ask AI in English or Malayalam: generate notes, search Drive PDFs, summarize a YouTube link, postpone class, or analyze data..." onkeydown="if(event.key==='Enter') runAgentCommand()">
         <select id="voiceLangSelect" class="voice-lang-select" title="Voice Input Language">
           <option value="ml-IN">ML / EN</option>
           <option value="en-IN">English</option>
@@ -606,6 +606,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
         <strong style="color:var(--primary); font-size:0.96rem;">🔔 Daily Briefing & Reminders — <span id="briefingDate"></span></strong>
         <div style="display:flex; gap:6px;">
+          <button class="btn btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="enableMeetAutoSummary()">📹 Auto-Meet Summary</button>
           <button class="btn btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="enableMorningBriefing()">⏰ Enable 7:30 AM Email</button>
           <button class="btn btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="document.getElementById('briefingBanner').style.display='none'">✕</button>
         </div>
@@ -667,6 +668,7 @@
             <button class="tab" id="rtab-review" onclick="switchResearchTab('review')">📑 Review</button>
             <button class="tab" id="rtab-method" onclick="switchResearchTab('method')">🧪 Method</button>
             <button class="tab" id="rtab-qp" onclick="switchResearchTab('qp')">📄 Q-Paper</button>
+            <button class="tab" id="rtab-driveyt" onclick="switchResearchTab('driveyt')">📂 Drive / YT</button>
           </div>
 
           <!-- 1. AI Plant Science Biostatistics -->
@@ -717,6 +719,25 @@
             <label style="font-size:0.82rem; font-weight:700;">Total Marks:</label>
             <input type="number" id="qpMarksInput" class="form-input" value="25">
             <button class="btn btn-accent" style="width:100%; justify-content:center;" onclick="runGenerateQP()">📄 Generate Question Paper + Key</button>
+          </div>
+
+          <!-- 6. Google Drive PDF Reader & YouTube Summarizer -->
+          <div id="rpanel-driveyt" style="display:none;">
+            <strong style="font-size:0.86rem;">📂 Search & Read Google Drive PDFs / Docs</strong>
+            <input type="text" id="driveSearchQuery" class="form-input" placeholder="Keywords (e.g., FYUGP Regulation Honours)">
+            <input type="text" id="driveSearchQuestion" class="form-input" placeholder="Specific question (e.g., Criteria for Honours with Research)">
+            <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:14px;" onclick="runDrivePdfSearch()">📂 Search & Read Drive Files</button>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
+            <strong style="font-size:0.86rem;">▶️ YouTube Video Transcript & Summary</strong>
+            <input type="text" id="ytUrlInput" class="form-input" placeholder="Paste YouTube URL (https://youtu.be/...)">
+            <input type="text" id="ytQuestionInput" class="form-input" placeholder="Question or summary instruction (optional)">
+            <button class="btn btn-accent" style="width:100%; justify-content:center; margin-bottom:14px;" onclick="runYouTubeSummary()">▶️ Summarize / Analyze Video</button>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
+            <strong style="font-size:0.86rem;">📹 Google Meet Transcript Summarizer</strong>
+            <input type="text" id="meetQueryInput" class="form-input" placeholder="Meeting title or keyword (leave blank for latest Meet)">
+            <button class="btn btn-blue" style="width:100%; justify-content:center;" onclick="runMeetSummaryNow()">📹 Summarize Meet Transcript</button>
           </div>
         </div>
 
@@ -1654,7 +1675,7 @@
     }
 
     function switchResearchTab(tab) {
-      ['stats', 'refs', 'review', 'method', 'qp'].forEach(t => {
+      ['stats', 'refs', 'review', 'method', 'qp', 'driveyt'].forEach(t => {
         document.getElementById('rpanel-' + t).style.display = t === tab ? 'block' : 'none';
         document.getElementById('rtab-' + t).classList.toggle('active', t === tab);
       });
@@ -1774,27 +1795,105 @@
       if (!cmd) return alert('Type or speak a command for the AI Agent.');
       const logEl = document.getElementById('agentLog');
       logEl.style.display = 'block';
-      logEl.innerHTML = '🤖 Planning & executing your command...';
-      setLoading(true, '🤖 Master AI Agent is executing your tasks...');
+      logEl.innerHTML = 'Planning execution steps...';
+      setLoading(true, 'Planning tasks...');
+
       try {
-        const res = await callBackend('runMasterAgent', {
+        const dateVal = document.getElementById('targetDate').value;
+        const pMode = getProviderMode();
+        const plan = await callBackend('planMasterAgent', {
           command: cmd,
-          dateStr: document.getElementById('targetDate').value,
-          recordId: currentRecord ? currentRecord.id : '',
-          providerMode: getProviderMode()
+          dateStr: dateVal,
+          providerMode: pMode
         });
-        logEl.innerHTML = '<strong>✅ ' + res.intentSummary + '</strong><br>' + (res.logs || []).join('<br>');
-        if (res.record) {
-          switchStudio('teaching');
-          updateLocalRecord(res.record);
+
+        const steps = Array.isArray(plan.steps) ? plan.steps : [];
+        if (!steps.length) {
+          logEl.innerHTML = '<strong>Done:</strong> No executable steps returned.';
+          return;
         }
-        if (res.researchOutput) {
+
+        let completedLogs = [];
+        let ctx = { recordId: currentRecord ? currentRecord.id : '', originalCommand: cmd };
+        let finalAnswerMd = '';
+        let latestRec = null;
+        let latestResOut = null;
+        let waUrl = '';
+
+        // Execute each step in its own independent Apps Script call (bypasses 6-minute single-call limit!)
+        for (let i = 0; i < steps.length; i++) {
+          const st = steps[i];
+          const stepLabel = st.label || st.tool || ('Step ' + (i + 1));
+          setLoading(true, 'Executing Step ' + (i + 1) + ' of ' + steps.length + ': ' + stepLabel + '...');
+          logEl.innerHTML = '<strong>' + (plan.intentSummary || 'Running Tasks') + '</strong> (' + (i + 1) + '/' + steps.length + ')<br>' +
+            completedLogs.join('<br>') + (completedLogs.length ? '<br>' : '') + '<em>Running: ' + stepLabel + '...</em>';
+
+          try {
+            const stepRes = await callBackend('executeAgentStep', {
+              step: st,
+              dateStr: dateVal,
+              contextState: ctx,
+              providerMode: pMode
+            });
+            ctx = stepRes.contextState || ctx;
+            if (stepRes.log) completedLogs.push(stepRes.log);
+            if (stepRes.record) {
+              latestRec = stepRes.record;
+              switchStudio('teaching');
+              updateLocalRecord(latestRec);
+            }
+            if (stepRes.researchOutput) latestResOut = stepRes.researchOutput;
+            if (stepRes.whatsappUrl) waUrl = stepRes.whatsappUrl;
+            if (stepRes.answerMarkdown) finalAnswerMd = stepRes.answerMarkdown;
+          } catch (stepErr) {
+            completedLogs.push('⚠️ ' + stepLabel + ': ' + stepErr.message);
+          }
+        }
+
+        let finalHtml = '<strong>✅ ' + (plan.intentSummary || 'Completed') + '</strong><br>' + completedLogs.join('<br>');
+        if (waUrl) {
+          finalHtml += '<div style="margin-top:8px;"><a class="btn btn-whatsapp" href="' + waUrl + '" target="_blank">Open WhatsApp to Send</a></div>';
+        }
+        if (finalAnswerMd) {
+          finalHtml += '<div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); line-height:1.7;">' + renderMarkdownSafe(finalAnswerMd) + '</div>';
+        }
+        logEl.innerHTML = finalHtml;
+        logEl.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+        renderMathOn(logEl);
+
+        if (latestResOut && !finalAnswerMd) {
           switchStudio('research');
-          showResearchResult(res.researchOutput.title, res.researchOutput.markdown, res.researchOutput.chartData);
+          showResearchResult(latestResOut.title, latestResOut.markdown, latestResOut.chartData);
+        } else if (latestResOut && finalAnswerMd) {
+          showResearchResult(latestResOut.title, latestResOut.markdown, latestResOut.chartData);
         }
       } catch (err) {
         logEl.innerHTML = '⚠️ ' + err.message;
-      } finally { setLoading(false); }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function runDrivePdfSearch() {
+      const query = document.getElementById('driveSearchQuery').value.trim();
+      const userQuestion = document.getElementById('driveSearchQuestion').value.trim() || query;
+      if (!query) return alert('Enter keywords to search in Google Drive.');
+      setLoading(true, 'Searching & reading matching PDFs/Docs in Google Drive...');
+      try {
+        const res = await callBackend('searchGoogleDriveDocs', { query, userQuestion });
+        showResearchResult('Google Drive Search: ' + query, res.markdown);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runYouTubeSummary() {
+      const videoUrlOrQuery = document.getElementById('ytUrlInput').value.trim();
+      const userQuestion = document.getElementById('ytQuestionInput').value.trim() || ('Summarize key points of ' + videoUrlOrQuery);
+      if (!videoUrlOrQuery) return alert('Paste a YouTube video URL or topic.');
+      setLoading(true, 'Extracting captions & analyzing YouTube video...');
+      try {
+        const res = await callBackend('analyzeYouTubeVideo', { videoUrlOrQuery, userQuestion });
+        showResearchResult('YouTube Video Analysis', res.markdown);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
     }
 
     function showResearchResult(title, markdown, chartData) {
@@ -1944,6 +2043,21 @@
       setLoading(true, 'Enabling 7:30 AM Daily Briefing Email...');
       try { alert(await callBackend('setupMorningBriefingTrigger')); }
       catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function enableMeetAutoSummary() {
+      setLoading(true, 'Enabling hourly Google Meet Transcript Auto-Summarizer...');
+      try { alert(await callBackend('setupMeetSummaryTrigger')); }
+      catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runMeetSummaryNow() {
+      const query = document.getElementById('meetQueryInput').value.trim();
+      setLoading(true, 'Searching Drive & Gmail for Google Meet transcript...');
+      try {
+        const res = await callBackend('summarizeMeetTranscripts', { query, userQuestion: query || 'Summarize the latest meeting transcript' });
+        showResearchResult('Google Meet Summary', res.markdown);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
     }
 
     function renderAttendanceSummary() {
