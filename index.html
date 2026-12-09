@@ -16,6 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --primary: #1b4332;
@@ -283,6 +284,30 @@
       display: none; background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; padding: 10px 16px;
       border-radius: 10px; margin-bottom: 14px; justify-content: space-between; align-items: center;
     }
+
+    /* Master AI Agent Bar & Studio Switcher */
+    .agent-bar {
+      background: linear-gradient(135deg, #1b4332 0%, #312e81 100%); color: #fff;
+      padding: 14px 16px; border-radius: 14px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(27,67,50,0.22);
+    }
+    .agent-input-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .agent-input-row input {
+      flex: 1; min-width: 240px; padding: 10px 13px; border-radius: 10px; border: none; font-size: 0.92rem; color: #1e293b;
+    }
+    .agent-log {
+      margin-top: 10px; background: rgba(255,255,255,0.14); padding: 10px 14px; border-radius: 10px;
+      font-size: 0.85rem; display: none; line-height: 1.55;
+    }
+    .mode-switch { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .mode-btn {
+      flex: 1; min-width: 200px; padding: 11px; border-radius: 11px; border: 2px solid var(--border);
+      background: var(--card); color: var(--text); font-weight: 800; font-size: 0.92rem; cursor: pointer;
+    }
+    .mode-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .res-grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
+    @media (max-width: 860px) { .res-grid { grid-template-columns: 1fr; } }
+    body.focus-mode .agent-bar, body.focus-mode .mode-switch { display: none !important; }
+
   </style>
 </head>
 <body>
@@ -460,6 +485,43 @@
       </div>
     </div>
 
+
+    <!-- MASTER AI AGENT COMMAND BAR (Text + Voice) -->
+    <div class="agent-bar">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <strong>🤖 Master AI Agent — Teaching, Calendar, Question Paper & Research (English / മലയാളം)</strong>
+        <span style="font-size:0.74rem; opacity:0.9;">Postpone/Holiday Shift • Split Class • Question Paper • Past Notes • Review • Biostatistics</span>
+      </div>
+      <div class="agent-input-row">
+        <input type="text" id="agentCommandInput" placeholder="e.g., നാളെ അവധിയാണ് ക്ലാസുകൾ മാറ്റൂ | B4 ക്വസ്റ്റ്യൻ പേപ്പർ തയ്യാറാക്കൂ | Collect 8 references on Centella asiatica..." onkeydown="if(event.key==='Enter') runAgentCommand()">
+        <button class="btn btn-accent" onclick="startVoiceCommand()" title="Speak Command">🎙️ Voice</button>
+        <button class="btn btn-whatsapp" onclick="runAgentCommand()">🚀 Run Agent</button>
+      </div>
+      <div class="agent-log" id="agentLog"></div>
+    </div>
+
+
+    <!-- SMART DAILY BRIEFING BANNER (Google Meet, Travel, Unread Emails, Reminders) -->
+    <div id="briefingBanner" style="background:var(--card); border:1.5px solid var(--primary-light); border-radius:12px; padding:12px 16px; margin-bottom:14px; display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <strong style="color:var(--primary); font-size:0.96rem;">🔔 Daily Briefing & Reminders — <span id="briefingDate"></span></strong>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="enableMorningBriefing()">⏰ Enable 7:30 AM Email</button>
+          <button class="btn btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="document.getElementById('briefingBanner').style.display='none'">✕</button>
+        </div>
+      </div>
+      <div id="briefingGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; font-size:0.82rem;"></div>
+    </div>
+
+    <!-- STUDIO SWITCHER -->
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btnTeachingStudio" onclick="switchStudio('teaching')">🎓 Teaching Studio (1 PM Sync, Notes, Slides, PDF, Quiz, Focus Mode)</button>
+      <button class="mode-btn" id="btnResearchStudio" onclick="switchStudio('research')">🔬 Research & Biostatistics (LSD/Tukey/DMRT)</button>
+      <button class="mode-btn" id="btnAdminStudio" onclick="switchStudio('admin')">📋 Class Admin & Comms (Attendance, Assignments, Gmail/WhatsApp)</button>
+    </div>
+
+    <div id="teachingStudioWrap">
+
     <!-- Dynamic Syllabus Progress Tracker -->
     <div class="progress-strip" id="progressStrip"></div>
 
@@ -493,6 +555,161 @@
         <p style="color:var(--muted);">Select a class on the left or choose a date above and click <strong>Generate Note</strong>.</p>
       </div>
     </div>
+
+    </div><!-- /teachingStudioWrap -->
+
+    <!-- RESEARCH & PLANT SCIENCE BIOSTATISTICS STUDIO -->
+    <div id="researchStudioWrap" style="display:none;">
+      <div class="res-grid">
+        <div class="workspace" style="min-height:auto;">
+          <div class="tabs">
+            <button class="tab active" id="rtab-stats" onclick="switchResearchTab('stats')">📊 Biostatistics</button>
+            <button class="tab" id="rtab-refs" onclick="switchResearchTab('refs')">🔎 Refs</button>
+            <button class="tab" id="rtab-review" onclick="switchResearchTab('review')">📑 Review</button>
+            <button class="tab" id="rtab-method" onclick="switchResearchTab('method')">🧪 Method</button>
+            <button class="tab" id="rtab-qp" onclick="switchResearchTab('qp')">📄 Q-Paper</button>
+          </div>
+
+          <!-- 1. AI Plant Science Biostatistics -->
+          <div id="rpanel-stats">
+            <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">Paste your experimental data and tell the AI what you want to test. AI automatically chooses the right Plant Science test (t-test, Paired t-test, One-Way ANOVA, Pearson r / Regression, Chi-Square, Mann-Whitney U, Kruskal-Wallis H), computes exact values, and gives Inference & Biological Interpretation.</p>
+            <label style="font-size:0.82rem; font-weight:700;">What do you want to analyze? (Prompt):</label>
+            <input type="text" id="statPromptInput" class="form-input" placeholder="e.g., Compare chlorophyll content across Control, T1, and T2 to see if treatment effect is significant">
+            <label style="font-size:0.82rem; font-weight:700;">Paste CSV / Excel Data (First row = headers):</label>
+            <textarea id="statDataInput" class="form-input" style="min-height:140px; font-family:monospace;" placeholder="Control,Treatment1,Treatment2&#10;12.4,15.2,18.1&#10;11.9,14.8,17.6&#10;12.8,15.5,18.4"></textarea>
+            <button class="btn btn-whatsapp" style="width:100%; justify-content:center;" onclick="runPlantBiostats()">📊 Auto-Select Test & Analyze Data</button>
+          </div>
+
+          <!-- 2. CrossRef Verified References -->
+          <div id="rpanel-refs" style="display:none;">
+            <label style="font-size:0.82rem; font-weight:700;">Research Keywords (CrossRef Verified DOIs):</label>
+            <input type="text" id="refQueryInput" class="form-input" placeholder="e.g., Centella asiatica asiaticoside extraction">
+            <label style="font-size:0.82rem; font-weight:700;">Number of Papers:</label>
+            <input type="number" id="refLimitInput" class="form-input" value="10" min="3" max="20">
+            <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="runCollectReferences()">🔎 Collect Real References</button>
+          </div>
+
+          <!-- 3. Literature Review -->
+          <div id="rpanel-review" style="display:none;">
+            <label style="font-size:0.82rem; font-weight:700;">Literature Review Topic:</label>
+            <input type="text" id="revTopicInput" class="form-input" placeholder="e.g., Air pollution tolerance index of urban trees">
+            <label style="font-size:0.82rem; font-weight:700;">Specific Focus (Optional):</label>
+            <textarea id="revFocusInput" class="form-input" style="min-height:80px;" placeholder="e.g., Focus on biochemical parameters and Western Ghats species"></textarea>
+            <button class="btn btn-purple" style="width:100%; justify-content:center;" onclick="runWriteReview()">📑 Write Literature Review</button>
+          </div>
+
+          <!-- 4. Methodology Designer -->
+          <div id="rpanel-method" style="display:none;">
+            <label style="font-size:0.82rem; font-weight:700;">Research Topic / Title:</label>
+            <input type="text" id="methTopicInput" class="form-input" placeholder="e.g., Phytochemical screening and antioxidant assay of medicinal ferns">
+            <label style="font-size:0.82rem; font-weight:700;">Objectives:</label>
+            <textarea id="methObjInput" class="form-input" style="min-height:65px;" placeholder="e.g., Quantify phenolics, flavonoids, and DPPH scavenging activity"></textarea>
+            <label style="font-size:0.82rem; font-weight:700;">Lab Instruments / Constraints:</label>
+            <input type="text" id="methConstInput" class="form-input" placeholder="e.g., UV-Vis Spectrophotometer, Soxhlet apparatus">
+            <button class="btn btn-blue" style="width:100%; justify-content:center;" onclick="runDesignMethodology()">🧪 Design Research Methodology</button>
+          </div>
+
+          <!-- 5. Question Paper Generator -->
+          <div id="rpanel-qp" style="display:none;">
+            <label style="font-size:0.82rem; font-weight:700;">Course (e.g., B4, B6, M2 Biophysics):</label>
+            <input type="text" id="qpCourseInput" class="form-input" placeholder="e.g., B4">
+            <label style="font-size:0.82rem; font-weight:700;">Topics / Scope:</label>
+            <input type="text" id="qpTopicsInput" class="form-input" placeholder="e.g., Module 1 & 2 or recent taught classes">
+            <label style="font-size:0.82rem; font-weight:700;">Total Marks:</label>
+            <input type="number" id="qpMarksInput" class="form-input" value="25">
+            <button class="btn btn-accent" style="width:100%; justify-content:center;" onclick="runGenerateQP()">📄 Generate Question Paper + Key</button>
+          </div>
+        </div>
+
+        <div class="workspace">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+            <strong id="researchOutputTitle" style="font-size:1.05rem;">🔬 Research & Biostatistics Output</strong>
+            <button class="btn btn-primary" onclick="exportResearchToDoc()">📄 Save to Google Doc</button>
+          </div>
+          <div id="researchChartWrap" style="display:none; height:280px; margin-bottom:16px;">
+            <canvas id="researchChart"></canvas>
+          </div>
+          <div id="researchOutputArea" style="line-height:1.7; font-size:0.96rem;">
+            <p style="color:var(--muted);">Use the tools on the left or type/speak any Teaching or Research command in the Master AI Agent bar above.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- CLASS ADMIN & COMMUNICATIONS STUDIO (Attendance DB, Assignments, Gmail & WhatsApp) -->
+    <div id="adminStudioWrap" style="display:none;">
+      <div class="res-grid">
+        <div class="workspace" style="min-height:auto;">
+          <div class="tabs">
+            <button class="tab active" id="atab-att" onclick="switchAdminTab('att')">✅ Attendance</button>
+            <button class="tab" id="atab-asg" onclick="switchAdminTab('asg')">📝 Assignments</button>
+            <button class="tab" id="atab-mail" onclick="switchAdminTab('mail')">📧 Gmail / WA</button>
+          </div>
+
+          <!-- 1. Attendance DB -->
+          <div id="apanel-att">
+            <label style="font-size:0.82rem; font-weight:700;">Course:</label>
+            <input type="text" id="attCourseInput" class="form-input" value="B4" placeholder="e.g. B4, B6, M2 Biophysics">
+            <label style="font-size:0.82rem; font-weight:700;">Date:</label>
+            <input type="date" id="attDateInput" class="form-input">
+            <label style="font-size:0.82rem; font-weight:700;">Absent Students (comma-separated names):</label>
+            <input type="text" id="attAbsentInput" class="form-input" placeholder="e.g. Arjun, Meera (leave blank if 100% present)">
+            <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:14px;" onclick="runMarkAbsentees()">✅ Mark Absentees</button>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
+            <label style="font-size:0.82rem; font-weight:700;">Update Student Roster for this Course (one name per line):</label>
+            <textarea id="attRosterInput" class="form-input" style="min-height:110px;" placeholder="Ananya K&#10;Arjun M&#10;Meera S&#10;Rahul P"></textarea>
+            <button class="btn btn-outline" style="width:100%; justify-content:center;" onclick="runSaveRoster()">💾 Save Student Roster</button>
+          </div>
+
+          <!-- 2. Assignments & AI Evaluation -->
+          <div id="apanel-asg" style="display:none;">
+            <strong style="font-size:0.86rem;">Create New Assignment</strong>
+            <input type="text" id="asgCourseInput" class="form-input" placeholder="Course (e.g. B4)">
+            <input type="text" id="asgTopicInput" class="form-input" placeholder="Assignment Topic">
+            <div style="display:grid; grid-template-columns:1fr 90px; gap:8px;">
+              <input type="date" id="asgDueInput" class="form-input">
+              <input type="number" id="asgMarksInput" class="form-input" value="10" placeholder="Marks">
+            </div>
+            <button class="btn btn-primary" style="width:100%; justify-content:center; margin-bottom:14px;" onclick="runCreateAssignment()">📋 Create Assignment</button>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
+            <strong style="font-size:0.86rem;">AI Assignment Evaluator</strong>
+            <select id="asgSelectEval" class="form-input"></select>
+            <input type="text" id="evalStudentInput" class="form-input" placeholder="Student Name">
+            <textarea id="evalTextInput" class="form-input" style="min-height:100px;" placeholder="Paste student's submitted assignment text here..."></textarea>
+            <button class="btn btn-purple" style="width:100%; justify-content:center;" onclick="runEvaluateAssignment()">🎓 Evaluate with AI Rubric</button>
+          </div>
+
+          <!-- 3. Gmail & WhatsApp AI Agent -->
+          <div id="apanel-mail" style="display:none;">
+            <strong style="font-size:0.86rem;">📧 AI Gmail Composer (with Drive Attachment)</strong>
+            <input type="email" id="mailToInput" class="form-input" placeholder="Recipient Email (optional for Draft)">
+            <textarea id="mailPromptInput" class="form-input" style="min-height:75px;" placeholder="Topic / Instruction (e.g. Write a formal email to Principal requesting permission for a Kodaikanal Botany study tour)"></textarea>
+            <input type="text" id="mailAttachInput" class="form-input" placeholder="Drive Attachment filename keyword (optional)">
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+              <button class="btn btn-blue" style="flex:1; justify-content:center;" onclick="runEmailAgent(false)">📝 Create Draft</button>
+              <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="runEmailAgent(true)">🚀 Send Now</button>
+            </div>
+
+            <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
+            <strong style="font-size:0.86rem;">📲 AI WhatsApp Message</strong>
+            <input type="text" id="waPhoneInput" class="form-input" placeholder="Phone with country code (optional, e.g. 9198...)">
+            <textarea id="waPromptInput" class="form-input" style="min-height:65px;" placeholder="What message should AI write for WhatsApp?"></textarea>
+            <button class="btn btn-whatsapp" style="width:100%; justify-content:center;" onclick="runWhatsAppAgent()">📲 Draft & Open WhatsApp</button>
+          </div>
+        </div>
+
+        <div class="workspace">
+          <strong id="adminOutputTitle" style="font-size:1.05rem;">📋 Attendance Database, Assignments & Communications</strong>
+          <div id="adminOutputArea" style="margin-top:12px; line-height:1.65;">
+            <p style="color:var(--muted);">Manage class attendance rosters, mark absentees, create/evaluate assignments, or draft Gmail/WhatsApp messages from the left panel.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <script>
@@ -997,6 +1214,9 @@
         const res = await callBackend('getDashboardData');
         allRecords = res.records || [];
         if (Array.isArray(res.courses) && res.courses.length) allCourses = res.courses;
+        if (res.briefing) renderDailyBriefing(res.briefing);
+        if (res.attendance) attendanceDB = res.attendance;
+        if (res.assignments) assignmentsDB = res.assignments;
         saveOfflineCache(); renderProgress(); renderFilterPills(); renderList();
         if (allRecords.length > 0 && !currentRecord) selectRecord(allRecords[0].id);
         else if (currentRecord) {
@@ -1340,6 +1560,349 @@
       } catch (err) { alert(err.message); }
       finally { setLoading(false); }
     }
+
+    let currentResearchMarkdown = '';
+    let currentResearchTitle = 'Research_Document';
+    let lastCollectedRefs = [];
+    let activeResearchChart = null;
+
+    function switchStudio(mode) {
+      document.getElementById('teachingStudioWrap').style.display = mode === 'teaching' ? 'block' : 'none';
+      document.getElementById('researchStudioWrap').style.display = mode === 'research' ? 'block' : 'none';
+      document.getElementById('btnTeachingStudio').classList.toggle('active', mode === 'teaching');
+      document.getElementById('btnResearchStudio').classList.toggle('active', mode === 'research');
+    }
+
+    function switchResearchTab(tab) {
+      ['stats', 'refs', 'review', 'method', 'qp'].forEach(t => {
+        document.getElementById('rpanel-' + t).style.display = t === tab ? 'block' : 'none';
+        document.getElementById('rtab-' + t).classList.toggle('active', t === tab);
+      });
+    }
+
+    function startVoiceCommand() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert('Voice recognition is supported in Chrome / Edge browsers.');
+      const rec = new SR();
+      rec.lang = 'en-IN';
+      rec.onresult = (e) => { document.getElementById('agentCommandInput').value = e.results[0][0].transcript; };
+      rec.start();
+    }
+
+    async function runAgentCommand() {
+      const cmd = document.getElementById('agentCommandInput').value.trim();
+      if (!cmd) return alert('Type or speak a command for the AI Agent.');
+      const logEl = document.getElementById('agentLog');
+      logEl.style.display = 'block';
+      logEl.innerHTML = '🤖 Planning & executing your command...';
+      setLoading(true, '🤖 Master AI Agent is executing your tasks...');
+      try {
+        const res = await callBackend('runMasterAgent', {
+          command: cmd,
+          dateStr: document.getElementById('targetDate').value,
+          recordId: currentRecord ? currentRecord.id : '',
+          providerMode: getProviderMode()
+        });
+        logEl.innerHTML = '<strong>✅ ' + res.intentSummary + '</strong><br>' + (res.logs || []).join('<br>');
+        if (res.record) {
+          switchStudio('teaching');
+          updateLocalRecord(res.record);
+        }
+        if (res.researchOutput) {
+          switchStudio('research');
+          showResearchResult(res.researchOutput.title, res.researchOutput.markdown, res.researchOutput.chartData);
+        }
+      } catch (err) {
+        logEl.innerHTML = '⚠️ ' + err.message;
+      } finally { setLoading(false); }
+    }
+
+    function showResearchResult(title, markdown, chartData) {
+      currentResearchTitle = title || 'Research_Document';
+      currentResearchMarkdown = markdown || '';
+      document.getElementById('researchOutputTitle').textContent = '🔬 ' + currentResearchTitle;
+      const out = document.getElementById('researchOutputArea');
+      out.innerHTML = renderMarkdownSafe(currentResearchMarkdown);
+      setTimeout(() => {
+        if (window.mermaid) { try { mermaid.run({ querySelector: '#researchOutputArea .mermaid' }); } catch (e) {} }
+        renderMathOn(out);
+      }, 60);
+
+      const chartWrap = document.getElementById('researchChartWrap');
+      if (chartData && Array.isArray(chartData.labels) && chartData.labels.length && window.Chart) {
+        chartWrap.style.display = 'block';
+        if (activeResearchChart) activeResearchChart.destroy();
+        activeResearchChart = new Chart(document.getElementById('researchChart'), {
+          type: 'bar',
+          data: {
+            labels: chartData.labels,
+            datasets: [{ label: 'Group Mean', data: chartData.means, backgroundColor: '#2d6a4f', borderRadius: 6 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      } else {
+        chartWrap.style.display = 'none';
+      }
+    }
+
+    async function runPlantBiostats() {
+      const dataText = document.getElementById('statDataInput').value.trim();
+      const userPrompt = document.getElementById('statPromptInput').value.trim();
+      if (!dataText) return alert('Paste your CSV/Excel data first.');
+      setLoading(true, '📊 AI is selecting the best Plant Science test & computing exact statistics...');
+      try {
+        const res = await callBackend('analyzePlantScienceData', { dataText, userPrompt, providerMode: getProviderMode() });
+        showResearchResult('Biostatistics (' + res.selectedTest + ')', res.markdown, res.chartData);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runCollectReferences() {
+      const query = document.getElementById('refQueryInput').value.trim();
+      const limit = document.getElementById('refLimitInput').value;
+      if (!query) return alert('Enter search keywords.');
+      setLoading(true, '🔎 Fetching verified journal papers from CrossRef...');
+      try {
+        const res = await callBackend('collectReferences', { query, limit });
+        lastCollectedRefs = res.references || [];
+        showResearchResult('Verified References: ' + query, res.markdown);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runWriteReview() {
+      const topic = document.getElementById('revTopicInput').value.trim();
+      const focusNotes = document.getElementById('revFocusInput').value.trim();
+      if (!topic) return alert('Enter a Literature Review topic.');
+      setLoading(true, '📑 Writing Literature Review with verified references...');
+      try {
+        const res = await callBackend('writeLiteratureReview', { topic, references: lastCollectedRefs, focusNotes, providerMode: getProviderMode() });
+        showResearchResult('Literature Review: ' + topic, res.markdown);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runDesignMethodology() {
+      const topic = document.getElementById('methTopicInput').value.trim();
+      const objectives = document.getElementById('methObjInput').value.trim();
+      const constraints = document.getElementById('methConstInput').value.trim();
+      if (!topic) return alert('Enter a research topic.');
+      setLoading(true, '🧪 Designing Plant Science Research Methodology...');
+      try {
+        const res = await callBackend('designMethodology', { topic, objectives, constraints, providerMode: getProviderMode() });
+        showResearchResult('Methodology: ' + topic, res.markdown);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runGenerateQP() {
+      const courseKey = document.getElementById('qpCourseInput').value.trim();
+      const topicsOrDates = document.getElementById('qpTopicsInput').value.trim();
+      const totalMarks = document.getElementById('qpMarksInput').value;
+      setLoading(true, '📄 Generating University Question Paper & Answer Key...');
+      try {
+        const res = await callBackend('generateQuestionPaper', { courseKey, topicsOrDates, totalMarks, providerMode: getProviderMode() });
+        showResearchResult(res.title, res.markdown);
+        alert('Question Paper also saved to Google Drive (Question_Papers folder)!');
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function exportResearchToDoc() {
+      if (!currentResearchMarkdown) return alert('Generate a research output first.');
+      setLoading(true, '📄 Saving to Google Drive...');
+      try {
+        const res = await callBackend('exportResearchDoc', { title: currentResearchTitle, markdownContent: currentResearchMarkdown });
+        window.open(res.docUrl, '_blank');
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+
+    let attendanceDB = { rosters: {}, logs: [] };
+    let assignmentsDB = [];
+
+    function switchStudio(mode) {
+      document.getElementById('teachingStudioWrap').style.display = mode === 'teaching' ? 'block' : 'none';
+      document.getElementById('researchStudioWrap').style.display = mode === 'research' ? 'block' : 'none';
+      document.getElementById('adminStudioWrap').style.display = mode === 'admin' ? 'block' : 'none';
+      document.getElementById('btnTeachingStudio').classList.toggle('active', mode === 'teaching');
+      document.getElementById('btnResearchStudio').classList.toggle('active', mode === 'research');
+      document.getElementById('btnAdminStudio').classList.toggle('active', mode === 'admin');
+      if (mode === 'admin') {
+        const d = document.getElementById('attDateInput');
+        if (d && !d.value) d.value = new Date().toISOString().split('T')[0];
+        renderAttendanceSummary();
+      }
+    }
+
+    function switchAdminTab(tab) {
+      ['att', 'asg', 'mail'].forEach(t => {
+        document.getElementById('apanel-' + t).style.display = t === tab ? 'block' : 'none';
+        document.getElementById('atab-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'att') renderAttendanceSummary();
+      if (tab === 'asg') renderAssignmentsSummary();
+    }
+
+    function renderDailyBriefing(b) {
+      if (!b) return;
+      document.getElementById('briefingDate').textContent = b.dateLabel || '';
+      const grid = document.getElementById('briefingGrid');
+      const meetHtml = (b.meetings || []).length
+        ? b.meetings.map(m => `<div>• <strong>${m.time}</strong> ${m.title} ${m.meetUrl ? `<a href="${m.meetUrl}" target="_blank" style="color:var(--blue);">[Join Meet]</a>` : ''}</div>`).join('')
+        : '<div style="color:var(--muted);">No meetings today</div>';
+      const travelHtml = (b.travelAlerts || []).length
+        ? b.travelAlerts.map(t => `<div>• <strong>${t.date}</strong> ${t.title}</div>`).join('')
+        : '<div style="color:var(--muted);">No travel in next 7 days</div>';
+      const mailHtml = (b.unreadEmails || []).length
+        ? b.unreadEmails.slice(0, 3).map(e => `<div>• <strong>${e.subject}</strong></div>`).join('')
+        : '<div style="color:var(--muted);">No unread priority emails</div>';
+      grid.innerHTML = `
+        <div style="background:var(--surface); padding:9px; border-radius:8px; border:1px solid var(--border);"><strong>📹 Google Meet / Meetings</strong>${meetHtml}</div>
+        <div style="background:var(--surface); padding:9px; border-radius:8px; border:1px solid var(--border);"><strong>🚆 Travel Reminders (7 Days)</strong>${travelHtml}</div>
+        <div style="background:var(--surface); padding:9px; border-radius:8px; border:1px solid var(--border);"><strong>📧 Unread Emails (${(b.unreadEmails || []).length})</strong>${mailHtml}</div>
+      `;
+      document.getElementById('briefingBanner').style.display = 'block';
+    }
+
+    async function enableMorningBriefing() {
+      setLoading(true, 'Enabling 7:30 AM Daily Briefing Email...');
+      try { alert(await callBackend('setupMorningBriefingTrigger')); }
+      catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    function renderAttendanceSummary() {
+      const out = document.getElementById('adminOutputArea');
+      const logs = attendanceDB.logs || [];
+      const rosters = attendanceDB.rosters || {};
+      const courseKeys = Object.keys(rosters);
+      let html = '<h3>✅ Attendance Database</h3>';
+      if (courseKeys.length) {
+        html += '<p style="font-size:0.85rem;"><strong>Saved Rosters:</strong> ' + courseKeys.map(k => `${k} (${rosters[k].length} students)`).join(' • ') + '</p>';
+      }
+      if (!logs.length) {
+        html += '<p style="color:var(--muted);">No attendance marked yet. Save a student roster and mark absentees on the left.</p>';
+      } else {
+        html += '<table><thead><tr><th>Date</th><th>Course</th><th>Present</th><th>Absentees</th></tr></thead><tbody>' +
+          logs.slice(0, 20).map(l => `<tr><td>${l.date}</td><td><strong>${l.courseKey}</strong></td><td>${l.presentCount}/${l.totalStudents}</td><td>${(l.absentees || []).length ? l.absentees.join(', ') : '100% Present'}</td></tr>`).join('') +
+          '</tbody></table>';
+      }
+      out.innerHTML = html;
+    }
+
+    async function runSaveRoster() {
+      const courseKey = document.getElementById('attCourseInput').value.trim();
+      const studentsList = document.getElementById('attRosterInput').value.trim();
+      if (!courseKey || !studentsList) return alert('Enter course name and student names.');
+      setLoading(true, 'Saving student roster...');
+      try {
+        const res = await callBackend('saveStudentRoster', { courseKey, studentsList });
+        attendanceDB = res.db;
+        renderAttendanceSummary();
+        alert(res.message);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runMarkAbsentees() {
+      const courseKey = document.getElementById('attCourseInput').value.trim();
+      const dateStr = document.getElementById('attDateInput').value;
+      const absentNamesText = document.getElementById('attAbsentInput').value.trim();
+      setLoading(true, 'Recording attendance...');
+      try {
+        const res = await callBackend('markAbsentees', { courseKey, dateStr, absentNamesText });
+        attendanceDB = res.db;
+        document.getElementById('attAbsentInput').value = '';
+        renderAttendanceSummary();
+        alert(res.message);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    function renderAssignmentsSummary() {
+      const sel = document.getElementById('asgSelectEval');
+      if (sel) {
+        sel.innerHTML = assignmentsDB.length
+          ? assignmentsDB.map(a => `<option value="${a.id}">${a.courseKey}: ${a.topic} (${a.maxMarks}m)</option>`).join('')
+          : '<option value="">No assignments yet</option>';
+      }
+      const out = document.getElementById('adminOutputArea');
+      if (!assignmentsDB.length) { out.innerHTML = '<p style="color:var(--muted);">No assignments created yet.</p>'; return; }
+      out.innerHTML = assignmentsDB.slice(0, 5).map(a => `
+        <div class="slide-preview-card">
+          <strong>${a.courseKey} — ${a.topic}</strong> (Max: ${a.maxMarks} marks ${a.dueDate ? '| Due: ' + a.dueDate : ''})
+          <div style="margin-top:8px;">${renderMarkdownSafe(a.assignmentMarkdown)}</div>
+          ${(a.evaluations || []).length ? '<div style="margin-top:8px; font-size:0.84rem;"><strong>Evaluations:</strong> ' + a.evaluations.map(e => `${e.studentName}: <strong>${e.score}/${e.maxMarks} (${e.grade})</strong>`).join(' | ') + '</div>' : ''}
+        </div>
+      `).join('');
+    }
+
+    async function runCreateAssignment() {
+      const courseKey = document.getElementById('asgCourseInput').value.trim();
+      const topic = document.getElementById('asgTopicInput').value.trim();
+      const dueDate = document.getElementById('asgDueInput').value;
+      const maxMarks = document.getElementById('asgMarksInput').value;
+      if (!topic) return alert('Enter an assignment topic.');
+      setLoading(true, 'Creating assignment & rubric...');
+      try {
+        const res = await callBackend('createAssignment', { courseKey, topic, dueDate, maxMarks, providerMode: getProviderMode() });
+        assignmentsDB = res.list;
+        renderAssignmentsSummary();
+        alert(res.message);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runEvaluateAssignment() {
+      const assignmentId = document.getElementById('asgSelectEval').value;
+      const studentName = document.getElementById('evalStudentInput').value.trim();
+      const submissionText = document.getElementById('evalTextInput').value.trim();
+      if (!submissionText) return alert('Paste student submission text.');
+      setLoading(true, 'Evaluating student assignment with AI...');
+      try {
+        const res = await callBackend('evaluateAssignment', { assignmentId, studentName, submissionText, providerMode: getProviderMode() });
+        assignmentsDB = res.list;
+        const ev = res.evaluation;
+        document.getElementById('adminOutputArea').innerHTML = `
+          <div class="quiz-card">
+            <h3>🎓 Evaluation Result: ${ev.studentName}</h3>
+            <p><strong>Score:</strong> ${ev.score} / ${ev.maxMarks} &nbsp; | &nbsp; <strong>Grade:</strong> ${ev.grade}</p>
+            <p><strong>Strengths:</strong> ${(ev.strengths || []).join('; ')}</p>
+            <p><strong>Areas to Improve:</strong> ${(ev.improvements || []).join('; ')}</p>
+            <p><strong>Feedback:</strong> ${ev.feedbackParagraph}</p>
+          </div>
+        `;
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runEmailAgent(sendNow) {
+      const toEmail = document.getElementById('mailToInput').value.trim();
+      const topicPrompt = document.getElementById('mailPromptInput').value.trim();
+      const attachmentQuery = document.getElementById('mailAttachInput').value.trim();
+      if (!topicPrompt) return alert('Enter what the email should be about.');
+      if (sendNow && !toEmail) return alert('Enter Recipient Email to send immediately, or click Create Draft.');
+      setLoading(true, sendNow ? 'Sending email via Gmail...' : 'Creating Gmail Draft...');
+      try {
+        const res = await callBackend('draftOrSendEmail', { toEmail, topicPrompt, attachmentQuery, sendNow, providerMode: getProviderMode() });
+        document.getElementById('adminOutputArea').innerHTML = `
+          <div class="slide-preview-card">
+            <strong>✅ ${res.status}</strong>
+            <p><strong>Subject:</strong> ${res.subject}</p>
+            <pre style="white-space:pre-wrap; font-family:inherit;">${res.body}</pre>
+          </div>
+        `;
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    async function runWhatsAppAgent() {
+      const phone = document.getElementById('waPhoneInput').value.trim();
+      const topicPrompt = document.getElementById('waPromptInput').value.trim();
+      if (!topicPrompt) return alert('Enter what message to write.');
+      setLoading(true, 'Drafting WhatsApp message...');
+      try {
+        const res = await callBackend('prepareWhatsAppMessage', { topicPrompt, phone, providerMode: getProviderMode() });
+        document.getElementById('adminOutputArea').innerHTML = `
+          <div class="slide-preview-card">
+            <strong>📲 WhatsApp Message Ready</strong>
+            <pre style="white-space:pre-wrap; font-family:inherit; margin:10px 0;">${res.message}</pre>
+            <a class="btn btn-whatsapp" href="${res.waUrl}" target="_blank">📲 Open in WhatsApp</a>
+          </div>
+        `;
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
   </script>
 </body>
 </html>
