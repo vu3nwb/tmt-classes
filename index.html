@@ -404,6 +404,19 @@
       background: rgba(185, 28, 28, 0.2); border-color: rgba(248, 113, 113, 0.35); color: #fecaca;
     }
 
+
+    .btn-handsfree-active {
+      background: #14532d !important; color: #dcfce7 !important; border-color: #22c55e !important;
+    }
+
+
+    .tts-controls {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap;
+    }
+    .btn-tts {
+      padding: 5px 11px; font-size: 0.78rem; border-radius: 7px;
+    }
+
   </style>
 </head>
 <body>
@@ -590,6 +603,7 @@
           <option value="ml-IN">ML / EN</option>
           <option value="en-IN">English</option>
         </select>
+        <button class="btn btn-outline" id="handsFreeBtn" onclick="toggleHandsFreeMode()" title="Say 'Hey TMT' to activate mic hands-free">👂 Hands-Free</button>
         <button class="btn btn-outline" id="voiceBtn" onclick="toggleVoiceCommand()" title="Tap to Start/Stop Voice Input">🎙️ Voice</button>
         <button class="btn btn-primary" onclick="runAgentCommand()">Run Prompt</button>
       </div>
@@ -598,6 +612,13 @@
         <button class="btn btn-danger" style="padding:3px 9px; font-size:0.75rem;" onclick="stopVoiceCommand()">Stop Mic</button>
       </div>
       <div class="agent-log" id="agentLog"></div>
+      <div id="agentAudioBar" style="display:none; margin-top:8px; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-tts" id="readAloudBtn" onclick="toggleReadLatestAnswer()">🔊 Read Aloud</button>
+        <button class="btn btn-outline btn-tts" onclick="stopSpeechReadout()">⏹ Stop Audio</button>
+        <label style="font-size:0.78rem; font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="autoReadToggle" checked> Auto-read answers
+        </label>
+      </div>
     </div>
 
 
@@ -641,6 +662,17 @@
         <button class="btn btn-blue" onclick="generateStudentPdfNow()">📚 Student PDF</button>
       </div>
       <button class="btn btn-outline" onclick="loadDashboard()">🔄 Refresh</button>
+    </div>
+
+    
+    <!-- SOURCE REFERENCE PDF ATTACHMENT BAR FOR TEACHING NOTE GENERATION -->
+    <div style="background:var(--card); border:1px solid var(--border); border-radius:11px; padding:10px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; box-shadow:var(--shadow-sm);">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <strong style="font-size:0.84rem; color:var(--primary);">📎 Source PDFs for Teaching Note:</strong>
+        <input type="file" id="sourcePdfFileInput" accept="application/pdf,.pdf" multiple style="font-size:0.8rem;" onchange="handleSourcePdfSelection(this)">
+        <button class="btn btn-outline" style="padding:5px 10px; font-size:0.76rem;" onclick="clearSelectedSourcePdfs()">Clear</button>
+      </div>
+      <div id="sourcePdfStatus" style="font-size:0.78rem; color:var(--muted);">Attach up to 3 PDF files (max 12 MB each) before generating a note.</div>
     </div>
 
     <div class="grid">
@@ -943,6 +975,58 @@
       box.scrollTop = box.scrollHeight;
     }
 
+    let attachedSourcePdfs = [];
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || '');
+          const commaIdx = res.indexOf(',');
+          resolve(commaIdx !== -1 ? res.substring(commaIdx + 1) : res);
+        };
+        reader.onerror = () => reject(new Error('Failed to read ' + file.name));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleSourcePdfSelection(inputEl) {
+      const files = Array.from((inputEl && inputEl.files) || []);
+      if (!files.length) return;
+      const statusEl = document.getElementById('sourcePdfStatus');
+      attachedSourcePdfs = [];
+      for (let i = 0; i < files.length && i < 3; i++) {
+        const f = files[i];
+        if (f.size > 12 * 1024 * 1024) {
+          alert(f.name + ' exceeds 12 MB limit and was skipped.');
+          continue;
+        }
+        setLoading(true, 'Uploading reference PDF to Drive: ' + f.name + '...');
+        try {
+          const b64 = await readFileAsBase64(f);
+          const up = await callBackend('uploadSourcePdfToDrive', { fileName: f.name, base64Data: b64 });
+          attachedSourcePdfs.push({ id: up.id, name: up.name, url: up.url });
+        } catch (err) {
+          alert('Upload failed for ' + f.name + ': ' + err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+      if (statusEl) {
+        statusEl.innerHTML = attachedSourcePdfs.length
+          ? ('<strong>Attached (' + attachedSourcePdfs.length + '):</strong> ' + attachedSourcePdfs.map(x => x.name).join(', '))
+          : 'Attach up to 3 PDF files (max 12 MB each) before generating a note.';
+      }
+    }
+
+    function clearSelectedSourcePdfs() {
+      attachedSourcePdfs = [];
+      const inp = document.getElementById('sourcePdfFileInput');
+      if (inp) inp.value = '';
+      const statusEl = document.getElementById('sourcePdfStatus');
+      if (statusEl) statusEl.textContent = 'Attach up to 3 PDF files (max 12 MB each) before generating a note.';
+    }
+
     async function sendAskAiPrompt() {
       const input = document.getElementById('askAiInput');
       const q = input.value.trim();
@@ -1013,7 +1097,7 @@
       setLoading(true, 'Generating Extra Class Teaching Note...');
       try {
         const res = await callBackend('generateManualSession', {
-          courseTitle, topicDescription, dateStr, timeSlot, providerMode: getProviderMode()
+          courseTitle, topicDescription, dateStr, timeSlot, providerMode: getProviderMode(), sourcePdfs: attachedSourcePdfs
         });
         if (res.record) {
           currentMode = 'preview';
@@ -1572,7 +1656,7 @@
       if (!dateVal) return alert('Select a date first.');
       setLoading(true, 'Generating detailed Teaching Note & Flowchart...');
       try {
-        const res = await callBackend('generateNotesForDate', { dateStr: dateVal, providerMode: getProviderMode() });
+        const res = await callBackend('generateNotesForDate', { dateStr: dateVal, providerMode: getProviderMode(), sourcePdfs: attachedSourcePdfs });
         alert(res.message || 'Teaching Note generated!');
         if (res.created && res.created[0]) currentRecord = res.created[0];
         await loadDashboard();
@@ -1683,7 +1767,9 @@
 
     let voiceRec = null;
     let isVoiceListening = false;
+    let isHandsFreeStandby = false;
     let voiceFinalText = '';
+    let autoSubmitTimer = null;
 
     function playMicTone(freq, durationMs) {
       try {
@@ -1703,10 +1789,19 @@
       } catch (e) {}
     }
 
+    function clearAutoSubmitTimer() {
+      if (autoSubmitTimer) {
+        clearTimeout(autoSubmitTimer);
+        autoSubmitTimer = null;
+      }
+    }
+
     function updateVoiceUI(listening, statusMsg) {
       const btn = document.getElementById('voiceBtn');
+      const hfBtn = document.getElementById('handsFreeBtn');
       const banner = document.getElementById('voiceStatusBanner');
       const statusTxt = document.getElementById('voiceStatusText');
+
       if (btn) {
         if (listening) {
           btn.classList.add('btn-mic-recording');
@@ -1716,67 +1811,159 @@
           btn.textContent = '🎙️ Voice';
         }
       }
-      if (banner) banner.style.display = listening ? 'flex' : 'none';
-      if (statusTxt && statusMsg) statusTxt.textContent = statusMsg;
+      if (hfBtn) {
+        hfBtn.classList.toggle('btn-handsfree-active', isHandsFreeStandby);
+        hfBtn.textContent = isHandsFreeStandby ? '👂 Hands-Free ON' : '👂 Hands-Free';
+      }
+      if (banner) {
+        banner.style.display = (listening || isHandsFreeStandby) ? 'flex' : 'none';
+      }
+      if (statusTxt) {
+        if (statusMsg) statusTxt.textContent = statusMsg;
+        else if (isHandsFreeStandby && !listening) {
+          statusTxt.textContent = '👂 Hands-Free Standby — Say "Hey TMT" or "Mic on" to start speaking...';
+        }
+      }
     }
 
-    function stopVoiceCommand() {
+    function stopVoiceCommand(keepHandsFree) {
+      clearAutoSubmitTimer();
       isVoiceListening = false;
+      if (!keepHandsFree) {
+        isHandsFreeStandby = false;
+      }
       updateVoiceUI(false);
       if (voiceRec) {
         try { voiceRec.stop(); } catch (e) {}
       }
-      playMicTone(440, 140);
+      playMicTone(440, 120);
+      if (keepHandsFree && isHandsFreeStandby) {
+        setTimeout(() => {
+          if (isHandsFreeStandby && !isVoiceListening) startSpeechEngine(false);
+        }, 350);
+      }
     }
 
-    function toggleVoiceCommand() {
-      if (isVoiceListening) {
-        stopVoiceCommand();
+    function toggleHandsFreeMode() {
+      if (isHandsFreeStandby) {
+        isHandsFreeStandby = false;
+        stopVoiceCommand(false);
         return;
       }
+      isHandsFreeStandby = true;
+      updateVoiceUI(false, '👂 Hands-Free ON — Say "Hey TMT" or "Mic on" to activate mic without touching...');
+      playMicTone(660, 130);
+      startSpeechEngine(false);
+    }
+
+    function startSpeechEngine(directActive) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return alert('Voice recognition is supported in Google Chrome or Microsoft Edge.');
 
       const inputEl = document.getElementById('agentCommandInput');
       const langVal = (document.getElementById('voiceLangSelect') && document.getElementById('voiceLangSelect').value) || 'ml-IN';
-      voiceFinalText = inputEl.value.trim() ? (inputEl.value.trim() + ' ') : '';
+
+      if (voiceRec) {
+        try { voiceRec.stop(); } catch (e) {}
+        voiceRec = null;
+      }
 
       voiceRec = new SR();
       voiceRec.lang = langVal;
       voiceRec.continuous = true;
       voiceRec.interimResults = true;
 
+      let activeCapture = Boolean(directActive);
+      voiceFinalText = activeCapture && inputEl.value.trim() ? (inputEl.value.trim() + ' ') : '';
+
       voiceRec.onstart = () => {
-        isVoiceListening = true;
-        updateVoiceUI(true, '🔴 Mic is ON (' + (langVal === 'ml-IN' ? 'Malayalam / English' : 'English') + ') — Speak now... Tap "Stop Mic" or "Run Prompt" when done.');
-        playMicTone(880, 160);
+        if (activeCapture) {
+          isVoiceListening = true;
+          updateVoiceUI(true, '🔴 Mic is ON (' + (langVal === 'ml-IN' ? 'Malayalam / English' : 'English') + ') — Speak now. Say "Run" or wait 60s to auto-run.');
+          playMicTone(880, 160);
+        } else if (isHandsFreeStandby) {
+          updateVoiceUI(false, '👂 Hands-Free Standby — Say "Hey TMT" or "Mic on" to start speaking...');
+        }
       };
 
       voiceRec.onresult = (e) => {
         let interim = '';
+        let combinedNew = '';
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const transcript = e.results[i][0].transcript;
           if (e.results[i].isFinal) {
-            voiceFinalText += transcript + ' ';
+            combinedNew += transcript + ' ';
           } else {
             interim += transcript;
           }
         }
-        inputEl.value = (voiceFinalText + interim).trim();
+
+        const liveChunk = (combinedNew + interim).trim();
+
+        if (!activeCapture && isHandsFreeStandby) {
+          const wakeMatch = liveChunk.match(/(?:hey\s*tmt|hi\s*tmt|tmt\s*mic|mic\s*on)\s*(.*)$/i);
+          if (wakeMatch) {
+            activeCapture = true;
+            isVoiceListening = true;
+            voiceFinalText = '';
+            const afterWake = (wakeMatch[1] || '').trim();
+            inputEl.value = afterWake;
+            if (combinedNew) {
+              const afterFinal = combinedNew.replace(/^.*?(?:hey\s*tmt|hi\s*tmt|tmt\s*mic|mic\s*on)\s*/i, '').trim();
+              if (afterFinal) voiceFinalText = afterFinal + ' ';
+            }
+            playMicTone(980, 180);
+            updateVoiceUI(true, '🔴 Wake word heard! Mic is ON — Speak your prompt...');
+          }
+          return;
+        }
+
+        if (activeCapture) {
+          clearAutoSubmitTimer();
+          let fullText = (voiceFinalText + interim).trim();
+
+          const submitMatch = fullText.match(/^(.*?)\b(?:run\s*prompt|run\s*it)\s*$/i);
+          if (submitMatch) {
+            inputEl.value = submitMatch[1].trim();
+            stopVoiceCommand(isHandsFreeStandby);
+            if (inputEl.value.trim()) runAgentCommand();
+            return;
+          }
+
+          if (combinedNew) {
+            voiceFinalText += combinedNew;
+            fullText = voiceFinalText.trim();
+          }
+          inputEl.value = fullText;
+
+          if (inputEl.value.trim().length > 2) {
+            autoSubmitTimer = setTimeout(() => {
+              if (isVoiceListening && inputEl.value.trim()) {
+                stopVoiceCommand(isHandsFreeStandby);
+                runAgentCommand();
+              }
+            }, 60000);
+          }
+        }
       };
 
       voiceRec.onerror = (e) => {
         if (e.error === 'not-allowed') {
-          isVoiceListening = false;
-          updateVoiceUI(false);
+          isHandsFreeStandby = false;
+          stopVoiceCommand(false);
           alert('Microphone permission denied. Please allow microphone access in browser settings.');
         }
       };
 
       voiceRec.onend = () => {
-        // Automatically keep listening if user hasn't tapped Stop Mic yet (prevents premature cutoff on pauses)
-        if (isVoiceListening) {
-          try { voiceRec.start(); } catch (e) { isVoiceListening = false; updateVoiceUI(false); }
+        if (activeCapture && isVoiceListening) {
+          try { voiceRec.start(); } catch (e) { stopVoiceCommand(isHandsFreeStandby); }
+        } else if (isHandsFreeStandby) {
+          setTimeout(() => {
+            if (isHandsFreeStandby && !isVoiceListening) {
+              try { startSpeechEngine(false); } catch (e) {}
+            }
+          }, 300);
         } else {
           updateVoiceUI(false);
         }
@@ -1789,8 +1976,109 @@
       }
     }
 
+    function toggleVoiceCommand() {
+      if (isVoiceListening) {
+        stopVoiceCommand(isHandsFreeStandby);
+        return;
+      }
+      startSpeechEngine(true);
+    }
+
+    let lastSpokenText = '';
+    let isSpeakingNow = false;
+
+    function markdownToSpeakableText(md) {
+      let txt = String(md || '');
+      txt = txt.replace(/```[\s\S]*?```/g, ' ');
+      txt = txt.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
+      txt = txt.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+      txt = txt.replace(/\|[^\n]+\|/g, ' ');
+      txt = txt.replace(/^[-:|#\s*]+$/gm, ' ');
+      txt = txt.replace(/[*_`~#]+/g, ' ');
+      txt = txt.replace(/\s+/g, ' ').trim();
+      return txt;
+    }
+
+    function stopSpeechReadout() {
+      isSpeakingNow = false;
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (e) {}
+      const btn = document.getElementById('readAloudBtn');
+      if (btn) btn.textContent = '🔊 Read Aloud';
+    }
+
+    function speakTextAloud(textToSpeak) {
+      const clean = markdownToSpeakableText(textToSpeak);
+      if (!clean) return;
+      if (!('speechSynthesis' in window)) {
+        alert('Text-to-speech is not supported in this browser.');
+        return;
+      }
+      stopSpeechReadout();
+
+      const sentences = clean.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [clean];
+      const chunks = [];
+      let currentChunk = '';
+      for (let i = 0; i < sentences.length; i++) {
+        const s = sentences[i].trim();
+        if (!s) continue;
+        if ((currentChunk + ' ' + s).length > 260) {
+          if (currentChunk) chunks.push(currentChunk.trim());
+          currentChunk = s;
+        } else {
+          currentChunk += ' ' + s;
+        }
+      }
+      if (currentChunk.trim()) chunks.push(currentChunk.trim());
+      if (!chunks.length) return;
+
+      const hasMalayalam = /[\u0D00-\u0D7F]/.test(clean);
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      let chosenVoice = null;
+      if (hasMalayalam) {
+        chosenVoice = voices.find(v => /^ml/i.test(v.lang)) || voices.find(v => /malayalam/i.test(v.name)) || null;
+      } else {
+        chosenVoice = voices.find(v => /en-IN/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang)) || null;
+      }
+
+      isSpeakingNow = true;
+      const btn = document.getElementById('readAloudBtn');
+      if (btn) btn.textContent = '⏸ Speaking... (Tap to Stop)';
+
+      let idx = 0;
+      function playNext() {
+        if (!isSpeakingNow || idx >= chunks.length) {
+          stopSpeechReadout();
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(chunks[idx]);
+        utter.lang = hasMalayalam ? 'ml-IN' : 'en-IN';
+        if (chosenVoice) utter.voice = chosenVoice;
+        utter.rate = 1.0;
+        utter.onend = () => {
+          idx++;
+          playNext();
+        };
+        utter.onerror = () => {
+          idx++;
+          playNext();
+        };
+        window.speechSynthesis.speak(utter);
+      }
+      playNext();
+    }
+
+    function toggleReadLatestAnswer() {
+      if (isSpeakingNow) {
+        stopSpeechReadout();
+        return;
+      }
+      if (lastSpokenText) speakTextAloud(lastSpokenText);
+    }
+
     async function runAgentCommand() {
-      if (isVoiceListening) stopVoiceCommand();
+      if (isVoiceListening) stopVoiceCommand(isHandsFreeStandby);
       const cmd = document.getElementById('agentCommandInput').value.trim();
       if (!cmd) return alert('Type or speak a command for the AI Agent.');
       const logEl = document.getElementById('agentLog');
@@ -1858,6 +2146,16 @@
           finalHtml += '<div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); line-height:1.7;">' + renderMarkdownSafe(finalAnswerMd) + '</div>';
         }
         logEl.innerHTML = finalHtml;
+        const speechSource = finalAnswerMd || completedLogs.join('. ');
+        lastSpokenText = speechSource;
+        const audioBar = document.getElementById('agentAudioBar');
+        if (audioBar && speechSource.trim()) {
+          audioBar.style.display = 'flex';
+          const autoReadEl = document.getElementById('autoReadToggle');
+          if (!autoReadEl || autoReadEl.checked) {
+            speakTextAloud(speechSource);
+          }
+        }
         logEl.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
         renderMathOn(logEl);
 
@@ -1902,6 +2200,9 @@
       document.getElementById('researchOutputTitle').textContent = '🔬 ' + currentResearchTitle;
       const out = document.getElementById('researchOutputArea');
       out.innerHTML = renderMarkdownSafe(currentResearchMarkdown);
+        lastSpokenText = currentResearchMarkdown || '';
+        const autoReadEl = document.getElementById('autoReadToggle');
+        if (!autoReadEl || autoReadEl.checked) { speakTextAloud(currentResearchMarkdown || ''); }
       setTimeout(() => {
         if (window.mermaid) { try { mermaid.run({ querySelector: '#researchOutputArea .mermaid' }); } catch (e) {} }
         renderMathOn(out);
