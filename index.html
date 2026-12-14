@@ -777,7 +777,7 @@
           <div id="rpanel-vlab" style="display:none;">
             <strong style="font-size:0.86rem;">🔬 Interactive Virtual Lab Simulator</strong>
             <label class="form-label">Select Experiment</label>
-            <select id="vlabExpType" class="form-select" onchange="renderVlabControls(); activateVlabBenchImmediately();">
+            <select id="vlabExpType" class="form-select" onchange="renderVlabControls()">
               <option value="photosynthesis">Photosynthesis — Light (PPFD) & CO2 Curve</option>
               <option value="osmosis_plasmolysis">Osmosis & Plasmolysis — Sucrose Gradient</option>
               <option value="mitosis_karyotype">Cytogenetics — Mitotic Index & Stages</option>
@@ -817,99 +817,61 @@
               <button class="btn btn-primary" onclick="exportResearchToDoc()">📄 Save to Google Doc</button>
             </div>
           </div>
-                    <div id="vlabGraphicPlayerWrap" style="display:none; margin-bottom:18px; background:#ffffff; color:#0f172a; border:1px solid #94a3b8; border-radius:14px; overflow:hidden; box-shadow:0 8px 24px rgba(15,23,42,0.12);">
-            <!-- Top Virtual Labs University Header -->
-            <div style="background:linear-gradient(135deg, #0b2545 0%, #133c55 55%, #14362a 100%); color:#ffffff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div id="vlabGraphicPlayerWrap" style="display:none; margin-bottom:16px; background:#ffffff; color:#0f172a; border:1px solid #cbd5e1; border-radius:12px; overflow:hidden; box-shadow:0 4px 14px rgba(15,23,42,0.08);">
+            <!-- Virtual Labs Style Header & Sub-Tabs -->
+            <div style="background:linear-gradient(90deg, #0f2942 0%, #14362a 100%); color:#ffffff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <div>
-                <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:#7dd3fc; font-weight:700;">Virtual Laboratory Bench • Department of Botany</div>
-                <strong id="vlabGraphicTitle" style="font-size:1.04rem; color:#ffffff;">🧪 Interactive Virtual Laboratory Bench</strong>
+                <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:#93c5fd;">Virtual Labs Interactive Workbench</div>
+                <strong id="vlabGraphicTitle" style="font-size:0.95rem; color:#ffffff;">🧪 Virtual Lab Simulation</strong>
               </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                <button type="button" class="btn" id="vlabSubtab-sim" style="padding:5px 11px; font-size:0.76rem; background:#2563eb; color:#fff; border:1px solid #93c5fd;" onclick="switchVlabSubtab('sim')">🧪 Lab Bench</button>
-                <button type="button" class="btn" id="vlabSubtab-aim" style="padding:5px 11px; font-size:0.76rem; background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25);" onclick="switchVlabSubtab('aim')">🎯 Aim & Theory</button>
-                <button type="button" class="btn" id="vlabSubtab-proc" style="padding:5px 11px; font-size:0.76rem; background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25);" onclick="switchVlabSubtab('proc')">📋 Protocol</button>
-                <button type="button" class="btn" id="vlabSubtab-viva" style="padding:5px 11px; font-size:0.76rem; background:rgba(255,255,255,0.12); color:#fff; border:1px solid rgba(255,255,255,0.25);" onclick="switchVlabSubtab('viva')">🎓 Viva / Pre-Post Test</button>
-              </div>
-            </div>
-
-            <!-- Sub-Tab 1: Actual Laboratory Bench -->
-            <div id="vlabSubpanel-sim" style="padding:14px;">
-              <!-- Step-by-Step Interactive Laboratory Protocol Bar -->
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:10px; padding:8px 12px; margin-bottom:12px;">
-                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:0.76rem;">
-                  <button type="button" id="vlabStageBtn1" onclick="setVlabProtocolStage(1)" style="padding:5px 10px; border-radius:999px; border:1px solid #2563eb; background:#2563eb; color:#fff; font-weight:700; cursor:pointer;">Step 1: Prepare & Mount</button>
-                  <button type="button" id="vlabStageBtn2" onclick="setVlabProtocolStage(2)" style="padding:5px 10px; border-radius:999px; border:1px solid #94a3b8; background:#fff; color:#1e293b; font-weight:600; cursor:pointer;">Step 2: Power / Run Assay</button>
-                  <button type="button" id="vlabStageBtn3" onclick="setVlabProtocolStage(3)" style="padding:5px 10px; border-radius:999px; border:1px solid #94a3b8; background:#fff; color:#1e293b; font-weight:600; cursor:pointer;">Step 3: Stain / Measure / Record</button>
-                </div>
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                  <label style="font-size:0.74rem; color:#334155; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
-                    <input type="checkbox" id="vlabLabSoundToggle" checked> 🔊 Lab SFX
-                  </label>
-                  <button type="button" class="btn btn-accent" style="padding:5px 10px; font-size:0.76rem;" id="vlabPlayPauseBtn" onclick="toggleVlabGraphicPlayback()">⏸ Pause</button>
-                  <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:0.76rem; color:#0f172a; background:#fff;" onclick="restartVlabGraphic()">↺ Reset Bench</button>
-                </div>
-              </div>
-
-              <!-- Two-Column Realistic Laboratory Bench Layout: Left = Apparatus Canvas + Digital Meter, Right = Interactive Sliders/Knobs + Live Observation Log -->
-              <div style="display:grid; grid-template-columns:minmax(320px, 1.45fr) minmax(260px, 1fr); gap:12px; align-items:start;">
-                <!-- Left: Realistic Apparatus & Digital Instrument Display -->
-                <div>
-                  <div style="position:relative; border-radius:10px; overflow:hidden; border:2px solid #334155; background:#09111e; box-shadow:inset 0 0 24px rgba(0,0,0,0.6);">
-                    <canvas id="vlabGraphicCanvas" width="760" height="310" style="width:100%; max-width:100%; height:310px; display:block; cursor:crosshair;" onclick="handleVlabCanvasClick(event)"></canvas>
-                    <!-- Floating Digital Lab Instrument Readout Overlay -->
-                    <div id="vlabDigitalMeter" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#0f172a; border-top:1px solid #334155; padding:7px 12px; font-family:'Courier New', monospace; font-size:0.78rem; color:#34d399;">
-                      <span id="vlabMeterPrimary">READOUT: READY</span>
-                      <span id="vlabMeterSecondary" style="color:#38bdf8;">STATUS: STANDBY</span>
-                      <span id="vlabGraphicFrameLabel" style="color:#facc15;">RUN: 0%</span>
-                    </div>
-                  </div>
-                  <div style="display:flex; align-items:center; gap:8px; margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px;">
-                    <span style="font-size:0.74rem; font-weight:700; color:#334155;">Progress:</span>
-                    <input type="range" id="vlabGraphicScrubber" min="0" max="100" value="0" style="flex:1; cursor:pointer;" oninput="scrubVlabGraphic(this.value)">
-                    <button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:0.74rem;" onclick="recordCurrentVlabReading()">➕ Log Reading</button>
-                  </div>
-                </div>
-
-                <!-- Right: Interactive Reagent / Instrument Controls + Observation Logbook -->
-                <div style="display:flex; flex-direction:column; gap:10px;">
-                  <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                      <strong style="font-size:0.82rem; color:#0f2942;">🎛️ Apparatus & Reagent Controls</strong>
-                      <button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:0.74rem;" onclick="runVirtualLabNow()">⚡ Full Report</button>
-                    </div>
-                    <div id="vlabWorkbenchInputs" style="display:grid; grid-template-columns:1fr; gap:7px; max-height:220px; overflow-y:auto; padding-right:2px;"></div>
-                  </div>
-
-                  <!-- Live Student Lab Observation Notebook Table -->
-                  <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:9px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-                      <strong style="font-size:0.8rem; color:#78350f;">📓 Lab Observation Notebook</strong>
-                      <button type="button" style="font-size:0.7rem; background:none; border:none; color:#b45309; cursor:pointer; text-decoration:underline;" onclick="clearVlabObservationLog()">Clear Log</button>
-                    </div>
-                    <div id="vlabObservationTableWrap" style="max-height:135px; overflow-y:auto; font-size:0.74rem;">
-                      <div style="color:#92400e;">Adjust apparatus controls and click <b>➕ Log Reading</b> to record trials.</div>
-                    </div>
-                  </div>
-                </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="vlabSubtab-sim" style="padding:5px 11px; font-size:0.76rem; background:#2563eb; border:1px solid #60a5fa;" onclick="switchVlabSubtab('sim')">🧪 Simulation</button>
+                <button type="button" class="btn btn-dark" id="vlabSubtab-aim" style="padding:5px 11px; font-size:0.76rem;" onclick="switchVlabSubtab('aim')">🎯 Aim & Theory</button>
+                <button type="button" class="btn btn-dark" id="vlabSubtab-proc" style="padding:5px 11px; font-size:0.76rem;" onclick="switchVlabSubtab('proc')">📋 Procedure</button>
               </div>
             </div>
 
-            <!-- Sub-Tab 2: Aim & Principle -->
-            <div id="vlabSubpanel-aim" style="display:none; padding:16px; font-size:0.9rem; line-height:1.7; color:#1e293b;">
-              <h4 id="vlabTheoryHeading" style="margin:0 0 8px; color:#0f2942;">Experiment Aim & Scientific Principle</h4>
+            <!-- Sub-Tab 1: Interactive Simulation Workbench -->
+            <div id="vlabSubpanel-sim" style="padding:12px 14px;">
+              <!-- Step Tracker Bar (Virtual Labs style) -->
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:0.76rem;">
+                <span id="vlabStep1Badge" style="padding:4px 10px; border-radius:999px; background:#dbeafe; color:#1e3a8a; font-weight:600;">1. Apparatus & Parameters</span>
+                <span id="vlabStep2Badge" style="padding:4px 10px; border-radius:999px; background:#e2e8f0; color:#334155; font-weight:600;">2. Live Run & Observation</span>
+                <span id="vlabStep3Badge" style="padding:4px 10px; border-radius:999px; background:#e2e8f0; color:#334155; font-weight:600;">3. Computed Readings & Curve</span>
+              </div>
+
+              <!-- Quick Lab Controls & Parameter Strip -->
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:10px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <span style="font-size:0.8rem; font-weight:700; color:#1e293b;">🎛️ Experiment Controls</span>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn btn-primary" style="padding:5px 11px; font-size:0.76rem;" onclick="runVirtualLabNow()">▶ Run / Recalculate</button>
+                    <button type="button" class="btn btn-accent" style="padding:5px 10px; font-size:0.76rem;" id="vlabPlayPauseBtn" onclick="toggleVlabGraphicPlayback()">⏸ Pause</button>
+                    <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:0.76rem; color:#0f172a; background:#fff;" onclick="restartVlabGraphic()">↺ Reset Run</button>
+                    <span id="vlabGraphicFrameLabel" style="font-size:0.76rem; font-weight:600; color:#334155; padding:0 4px;">Stage: 0%</span>
+                  </div>
+                </div>
+                <div id="vlabWorkbenchInputs" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px;"></div>
+              </div>
+
+              <!-- Animated Apparatus Canvas & Timeline Scrubber -->
+              <canvas id="vlabGraphicCanvas" width="760" height="236" style="width:100%; max-width:100%; height:236px; display:block; border-radius:8px; border:1px solid #cbd5e1; background:#0b1320;"></canvas>
+              <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+                <span style="font-size:0.74rem; color:#475569; font-weight:600;">Timeline:</span>
+                <input type="range" id="vlabGraphicScrubber" min="0" max="100" value="0" style="flex:1; cursor:pointer;" oninput="scrubVlabGraphic(this.value)">
+              </div>
+            </div>
+
+            <!-- Sub-Tab 2: Aim & Theory -->
+            <div id="vlabSubpanel-aim" style="display:none; padding:14px; font-size:0.88rem; line-height:1.65; color:#1e293b;">
+              <h4 id="vlabTheoryHeading" style="margin:0 0 8px; color:#0f2942;">Experiment Aim & Principle</h4>
               <p id="vlabTheoryBody" style="margin:0;"></p>
             </div>
 
-            <!-- Sub-Tab 3: Step-by-Step Laboratory Protocol -->
-            <div id="vlabSubpanel-proc" style="display:none; padding:16px; font-size:0.9rem; line-height:1.7; color:#1e293b;">
-              <h4 style="margin:0 0 8px; color:#0f2942;">Standard Laboratory Operating Procedure</h4>
+            <!-- Sub-Tab 3: Step-by-Step Procedure -->
+            <div id="vlabSubpanel-proc" style="display:none; padding:14px; font-size:0.88rem; line-height:1.65; color:#1e293b;">
+              <h4 style="margin:0 0 8px; color:#0f2942;">Standard Lab Procedure</h4>
               <ol id="vlabProcList" style="margin:0; padding-left:20px;"></ol>
-            </div>
-
-            <!-- Sub-Tab 4: Interactive Viva / Self-Evaluation Quiz -->
-            <div id="vlabSubpanel-viva" style="display:none; padding:16px; font-size:0.88rem; line-height:1.65; color:#1e293b;">
-              <h4 style="margin:0 0 10px; color:#0f2942;">🎓 Pre-Lab & Post-Lab Viva Check</h4>
-              <div id="vlabVivaContainer"></div>
             </div>
           </div>
           <div id="idiogramWrap" style="display:none; margin-bottom:16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; overflow-x:auto;"></div>
@@ -1898,10 +1860,6 @@
         document.getElementById('rpanel-' + t).style.display = t === tab ? 'block' : 'none';
         document.getElementById('rtab-' + t).classList.toggle('active', t === tab);
       });
-      if (tab === 'vlab') {
-        renderVlabControls();
-        activateVlabBenchImmediately();
-      }
     }
 
     let voiceRec = null;
@@ -2546,268 +2504,8 @@
     let vlabAnimTimer = null;
     let vlabAnimPlaying = false;
     let vlabAnimProgress = 0; // 0 to 100
-    let vlabActiveExpMode = 'photosynthesis';
+    let vlabActiveExpMode = '';
     let vlabActiveChartData = null;
-    let vlabProtocolStage = 1; // 1 = Prepare, 2 = Run, 3 = Measure/Stain
-    let vlabLoggedReadings = [];
-
-    const VLAB_META = {
-      photosynthesis: {
-        aim: 'Investigate net photosynthetic CO2 assimilation and O2 evolution rate across varying photosynthetic photon flux density (PPFD) and ambient CO2 levels.',
-        steps: [
-          'Prepare bicarbonate-enriched aquatic plant / chloroplast suspension and mount under the calibrated LED light source.',
-          'Switch on the light bank (Step 2) and adjust ambient CO2 (ppm) to observe thylakoid excitation and O2 bubble evolution.',
-          'Log O2 evolution and net assimilation readings across light intensities to identify the light compensation and saturation points.'
-        ],
-        viva: [
-          { q: 'What happens to net photosynthesis when PPFD is zero (darkness)?', opts: ['It is negative due to dark mitochondrial respiration', 'It reaches maximum saturation', 'Rubisco oxygenation stops completely'], ans: 0 },
-          { q: 'Which factor limits photosynthesis at saturating light intensities under normal air?', opts: ['Ambient CO2 concentration', 'Chlorophyll b fluorescence', 'Cuticular transpiration'], ans: 0 }
-        ]
-      },
-      osmosis_plasmolysis: {
-        aim: 'Demonstrate osmotic water efflux and incipient-to-complete plasmolysis in epidermal cells across a hypertonic sucrose gradient.',
-        steps: [
-          'Mount epidermal peel (Rhoeo / Allium) in sucrose solution on a glass slide and focus under 40x objective.',
-          'Observe protoplast shrinkage away from the rigid cellulose cell wall as sucrose molarity increases.',
-          'Record solute potential (Ψs = -iCRT) and percentage of plasmolyzed cells to determine incipient plasmolysis.'
-        ],
-        viva: [
-          { q: 'Which cellular component remains rigid while the protoplast shrinks during plasmolysis?', opts: ['Cellulose cell wall', 'Tonoplast', 'Central vacuole'], ans: 0 },
-          { q: 'At incipient plasmolysis, turgor pressure (Ψp) inside the cell is approximately:', opts: ['Zero (0 bar)', 'Equal to atmospheric pressure +10 bar', 'Equal to solute potential'], ans: 0 }
-        ]
-      },
-      mitosis_karyotype: {
-        aim: 'Prepare acetocarmine squash of root tip meristem and compute Mitotic Index (%) and mitotic phase frequencies.',
-        steps: [
-          'Hydrolyze fixed root tips in 1N HCl, stain with 2% acetocarmine, and squash gently under a coverslip.',
-          'Scan microscopic fields to observe prophase condensation, metaphase plate alignment, and anaphase chromatid separation.',
-          'Score total and dividing cells to compute Mitotic Index = (Dividing Cells / Total Cells) × 100.'
-        ],
-        viva: [
-          { q: 'During which mitotic stage are chromosomes maximally condensed and aligned at the equatorial plate?', opts: ['Metaphase', 'Interphase', 'Telophase'], ans: 0 },
-          { q: 'Why is 1N HCl used before staining root tips?', opts: ['Dissolves middle lamella pectin for single-layer cell spreading', 'Precipitates cytoplasmic starch', 'Fixes spindle microtubules'], ans: 0 }
-        ]
-      },
-      chromosome_aberrations: {
-        aim: 'Screen dividing meristematic cells for clastogenic and aneugenic abnormalities (anaphase bridges, laggards, fragments, micronuclei).',
-        steps: [
-          'Mount treated root tip squash on the microscope stage and focus on anaphase/telophase cells.',
-          'Identify dicentric chromatin bridges, lagging chromosomes, acentric fragments, and interphase micronuclei.',
-          'Record counts and compute total chromosomal aberration frequency (%).'
-        ],
-        viva: [
-          { q: 'Anaphase chromatin bridges typically result from:', opts: ['Dicentric chromosome formation / sister chromatid fusion', 'Normal spindle depolymerization', 'Excess chloroplast division'], ans: 0 }
-        ]
-      },
-      spectrophotometry_extraction: {
-        aim: 'Extract leaf photosynthetic pigments in 80% acetone and quantify Chlorophyll a, Chlorophyll b, and Total Chlorophyll via Arnon equations.',
-        steps: [
-          'Homogenize weighed fresh leaf tissue in chilled 80% acetone, centrifuge, and make up to known volume.',
-          'Blank the UV-Vis spectrophotometer with 80% acetone and measure optical density at 663 nm and 645 nm.',
-          'Compute Chl a, Chl b, and Total Chlorophyll (mg/g fresh weight) using Arnon coefficients.'
-        ],
-        viva: [
-          { q: 'At which two wavelengths are absorbance readings recorded in Arnon’s chlorophyll assay?', opts: ['663 nm and 645 nm', '260 nm and 280 nm', '420 nm and 750 nm'], ans: 0 }
-        ]
-      },
-      enzyme_kinetics: {
-        aim: 'Determine initial reaction velocity (v), Vmax, and Michaelis constant (Km) across varying substrate concentrations [S].',
-        steps: [
-          'Equilibrate buffered enzyme solution in reaction cuvettes at constant temperature.',
-          'Inject substrate [S] to initiate enzyme-substrate (ES) complex formation and product turnover.',
-          'Record initial velocities across [S] to observe hyperbolic saturation and half-maximal velocity at [S] = Km.'
-        ],
-        viva: [
-          { q: 'Numerically, the Michaelis constant (Km) equals the substrate concentration at which:', opts: ['v = 0.5 × Vmax', 'v = Vmax', 'Enzyme is completely denatured'], ans: 0 }
-        ]
-      },
-      transpiration_potometer: {
-        aim: 'Measure transpirational water uptake rate using Ganong’s potometer under varying temperature, humidity, and airflow.',
-        steps: [
-          'Cut a leafy shoot underwater, insert air-tight into Ganong’s potometer reservoir, and introduce an air bubble into the graduated capillary.',
-          'Adjust ambient temperature, relative humidity, and fan airflow to observe meniscus/bubble migration.',
-          'Log bubble displacement rate to compare vapor pressure deficit (VPD) effects on transpiration.'
-        ],
-        viva: [
-          { q: 'Why is the shoot cut underwater before fitting into Ganong’s potometer?', opts: ['To prevent air embolism from blocking xylem vessels', 'To wash away cuticular wax', 'To dilute cell sap'], ans: 0 }
-        ]
-      },
-      pollen_germination: {
-        aim: 'Assess in vitro pollen viability and pollen tube elongation in Brewbaker & Kwack sucrose-boric acid medium.',
-        steps: [
-          'Dust mature pollen grains onto hanging-drop cavity slides containing sucrose and boric acid medium.',
-          'Incubate at room temperature and observe intine emergence through the germ pore and tube elongation.',
-          'Record germination percentage across sucrose concentrations to find the osmotic optimum.'
-        ],
-        viva: [
-          { q: 'What is the physiological role of boric acid in pollen germination media?', opts: ['Facilitates sugar transport and stabilizes pectate in growing pollen tube walls', 'Inhibits callose plug formation', 'Acts as a pH indicator'], ans: 0 }
-        ]
-      },
-      karyotype_idiogram: {
-        aim: 'Measure short arm (s) and long arm (l) lengths, classify chromosomes per Levan et al., compute TF%, A1/A2, and Stebbins class, and construct a scaled idiogram.',
-        steps: [
-          'Input measured short arm (s) and long arm (l) lengths for each chromosome pair and mark SAT chromosomes.',
-          'Align chromosomes by centromere position in descending order of total length (c = s + l).',
-          'Examine Centromeric Index (CI%), Levan class (M, m, sm, st, t, T), and asymmetry indices.'
-        ],
-        viva: [
-          { q: 'According to Levan et al., a chromosome with arm ratio (l/s) between 1.0 and 1.7 is classified as:', opts: ['Metacentric / Median (m)', 'Subterminal (st)', 'Telocentric (T)'], ans: 0 }
-        ]
-      },
-      soxhlet_extraction: {
-        aim: 'Perform continuous solid-liquid reflux extraction of botanical secondary metabolites using a Soxhlet apparatus.',
-        steps: [
-          'Pack powdered plant material into a cellulose extraction thimble and place inside the Soxhlet extractor chamber.',
-          'Heat solvent in the round-bottom flask so vapor condenses, fills the thimble chamber, and siphons back repeatedly.',
-          'Evaporate solvent from the extract and calculate percentage extractive yield (% w/w).'
-        ],
-        viva: [
-          { q: 'What triggers the automatic return of enriched solvent from the Soxhlet chamber into the boiling flask?', opts: ['Siphon tube reaching the upper bend level', 'Condenser water shutoff', 'Vacuum pump suction'], ans: 0 }
-        ]
-      },
-      clevenger_extraction: {
-        aim: 'Isolate volatile essential oil from aromatic plant material via Clevenger hydrodistillation and measure % v/w yield.',
-        steps: [
-          'Charge weighed aromatic leaves/peels with distilled water into the boiling flask connected to a Clevenger trap.',
-          'Boil gently so steam-volatile terpenoids condense and separate above (or below) the aqueous phase in the graduated arm.',
-          'Read essential oil volume (mL) and compute % v/w and % w/w yield.'
-        ],
-        viva: [
-          { q: 'Why does most plant essential oil float above water in the Clevenger graduated tube?', opts: ['Its specific gravity (~0.85–0.95 g/mL) is lower than water', 'It is miscible with water', 'It has higher boiling point than glycerol'], ans: 0 }
-        ]
-      },
-      steam_distillation: {
-        aim: 'Extract heat-sensitive volatile aromatic oils by passing live steam directly through plant biomass.',
-        steps: [
-          'Load aromatic biomass onto the perforated grid above the steam inlet.',
-          'Pass controlled steam pressure through the bed, condense the mixed vapors, and collect distillate in a Florentine separator.',
-          'Measure recovered oil fractions and compute specific recovery (mL/kg).'
-        ],
-        viva: [
-          { q: 'How does steam distillation prevent thermal degradation of volatile terpenes?', opts: ['Co-distillation occurs below 100 °C because combined vapor pressures equal atmospheric pressure', 'It uses liquid nitrogen cooling', 'It removes atmospheric oxygen completely'], ans: 0 }
-        ]
-      },
-      cold_press_extraction: {
-        aim: 'Recover fixed seed oils or citrus peel essential oils mechanically below 40 °C without solvent or thermal degradation.',
-        steps: [
-          'Weigh clean oilseeds or citrus flavedo and load into the stainless-steel press cylinder.',
-          'Apply progressive mechanical platen pressure while monitoring press head temperature (< 40 °C).',
-          'Collect cold-pressed oil, weigh residual press cake, and calculate mechanical recovery (% w/w).'
-        ],
-        viva: [
-          { q: 'What is the primary advantage of cold-press extraction over hot solvent extraction?', opts: ['Preserves thermolabile antioxidants, vitamins, and natural aroma notes', 'Extracts 100% of structural cellulose', 'Requires high-boiling petroleum ether'], ans: 0 }
-        ]
-      },
-      chromatography_rf: {
-        aim: 'Separate leaf pigments or phytochemicals by Thin Layer / Paper Chromatography and determine Retardation Factor (Rf).',
-        steps: [
-          'Spot concentrated botanical extract 1.5 cm above the baseline of a silica gel TLC plate / chromatography paper.',
-          'Place in a saturated developing chamber and allow the mobile phase front to ascend.',
-          'Measure solute spot distances and solvent front distance to compute Rf = d_solute / d_solvent.'
-        ],
-        viva: [
-          { q: 'Why must the TLC developing chamber be closed and lined with filter paper?', opts: ['To saturate the chamber atmosphere with solvent vapor and prevent edge effects', 'To block UV light from bleaching silica', 'To cool the mobile phase below 0 °C'], ans: 0 }
-        ]
-      },
-      centrifugation_rcf: {
-        aim: 'Calculate Relative Centrifugal Force (RCF in ×g) from rotor speed (RPM) and radius (cm) and observe organelle sedimentation.',
-        steps: [
-          'Balance paired centrifuge tubes symmetrically in the rotor buckets.',
-          'Set rotor speed (RPM) and effective rotor radius r (cm) to spin down chloroplasts/mitochondria.',
-          'Record RCF = 1.118 × r × (RPM/1000)² and observe pellet compaction.'
-        ],
-        viva: [
-          { q: 'If rotor speed (RPM) is doubled at constant radius, Relative Centrifugal Force (RCF) increases by a factor of:', opts: ['4 (squares with RPM)', '2 (linear with RPM)', '8 (cubes with RPM)'], ans: 0 }
-        ]
-      },
-      electrophoresis_mobility: {
-        aim: 'Analyze electrophoretic migration velocity and apparent mobility (μ = v / E) of charged biomolecules under an electric field.',
-        steps: [
-          'Load sample wells near the cathode (-) end of the buffer-submerged gel tray.',
-          'Apply constant DC voltage (V) across the electrode span (cm) and monitor band migration toward the anode (+).',
-          'Calculate electric field strength E = V/d, velocity v, and apparent mobility μ.'
-        ],
-        viva: [
-          { q: 'Negatively charged nucleic acids and SDS-coated proteins migrate toward which electrode?', opts: ['Anode (+)', 'Cathode (-)', 'They remain stationary in the well'], ans: 0 }
-        ]
-      },
-      colorimetry_beer_lambert: {
-        aim: 'Verify the Beer–Lambert law (A = ε·l·c) and estimate unknown phytochemical concentration from colorimetric absorbance.',
-        steps: [
-          'Select the complementary filter wavelength and zero the colorimeter with a reagent blank.',
-          'Insert standard solutions and unknown sample cuvette (path length l = 1 cm) to read optical density (A).',
-          'Compute sample concentration c = A / (ε·l) from the linear calibration slope.'
-        ],
-        viva: [
-          { q: 'According to the Beer–Lambert law, absorbance (A) is directly proportional to:', opts: ['Path length (l) and molar concentration (c)', 'Transmittance (%T) squared', 'Wavelength in nanometers'], ans: 0 }
-        ]
-      },
-      pharmacognosy_raw_drug_id: {
-        aim: 'Identify and authenticate crude herbal drugs using organoleptic, powder microscopy, quantitative foliar indices, and phytochemical tests.',
-        steps: [
-          'Examine macro-morphological traits (shape, venation, fracture, odor, taste) of the crude sample.',
-          'Prepare cleared leaf/powder mounts to observe trichomes, calcium oxalate crystals, and count stomata (S) and epidermal cells (E).',
-          'Compute Stomatal Index, Vein-Islet/Termination numbers, and confirm chemical marker tests.'
-        ],
-        viva: [
-          { q: 'Which foliar microscopic constant is relatively unaffected by leaf size or environmental expansion?', opts: ['Stomatal Index (SI)', 'Total leaf surface area', 'Petiole length'], ans: 0 }
-        ]
-      },
-      pharmacognosy_quality_control: {
-        aim: 'Assess purity and detect inorganic/organic adulteration in crude drugs using pharmacopoeial ash, moisture, and extractive standards.',
-        steps: [
-          'Sort and weigh Foreign Organic Matter (FOM%) and determine Loss on Drying (LOD%) at 105 °C.',
-          'Incinerate sample at 450 °C for Total Ash, then boil in dilute HCl to determine Acid-Insoluble Ash.',
-          'Compare all observed percentages and extractive values against pharmacopoeial limits.'
-        ],
-        viva: [
-          { q: 'Elevated Acid-Insoluble Ash in a crude root or leaf drug primarily indicates contamination with:', opts: ['Sand, soil, or siliceous earth matter', 'Essential volatile oils', 'Free reducing sugars'], ans: 0 }
-        ]
-      },
-      perfume_formulation_spray: {
-        aim: 'Formulate a balanced botanical spray perfume by blending top, middle, and base essential oil notes with a fixative and perfumer alcohol.',
-        steps: [
-          'Measure base note, middle (heart) note, and top note essential oils into a clean amber mixing vessel.',
-          'Add fixative to retard evaporation of volatile notes, then dilute with perfumer ethanol (96%).',
-          'Charge into a spray atomizer, verify fragrance concentration class (EDP/EDT/Cologne), and test dispersion.'
-        ],
-        viva: [
-          { q: 'Which fragrance notes evaporate most rapidly upon spraying and create the initial olfactory impression?', opts: ['Top notes (e.g., citrus/bergamot)', 'Base notes (e.g., sandalwood/vetiver)', 'Resinoid fixatives'], ans: 0 }
-        ]
-      },
-      page_sds_gel: {
-        aim: 'Separate proteins by molecular mass via discontinuous SDS-PAGE and estimate unknown subunit molecular weight (kDa) from Rf.',
-        steps: [
-          'Cast resolving polyacrylamide gel (%T) topped with a low-percentage stacking gel and sample comb.',
-          'Load pre-stained molecular weight ladder and denatured protein sample into wells, then apply constant voltage.',
-          'Stop run when bromophenol blue dye front reaches the bottom, measure band distances, and calculate Rf and MW (kDa).'
-        ],
-        viva: [
-          { q: 'What is the primary role of Sodium Dodecyl Sulfate (SDS) in SDS-PAGE sample buffer?', opts: ['Denatures proteins and imparts a uniform negative charge-to-mass ratio', 'Cross-links polyacrylamide chains', 'Stains protein bands blue'], ans: 0 }
-        ]
-      }
-    };
-
-    function playLabSoundCue(kind) {
-      const tog = document.getElementById('vlabLabSoundToggle');
-      if (tog && !tog.checked) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = kind === 'log' ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(kind === 'log' ? 740 : (kind === 'stage' ? 560 : 440), ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(kind === 'log' ? 980 : 620, ctx.currentTime + 0.09);
-        gain.gain.setValueAtTime(0.05, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.12);
-      } catch (e) {}
-    }
 
     function stopVlabGraphicLoop() {
       vlabAnimPlaying = false;
@@ -2819,712 +2517,446 @@
       if (btn) btn.textContent = '▶ Play';
     }
 
-    function setVlabProtocolStage(stageNum) {
-      vlabProtocolStage = stageNum;
-      [1, 2, 3].forEach(n => {
-        const b = document.getElementById('vlabStageBtn' + n);
-        if (!b) return;
-        if (n === stageNum) {
-          b.style.background = '#2563eb';
-          b.style.color = '#ffffff';
-          b.style.borderColor = '#1d4ed8';
-        } else if (n < stageNum) {
-          b.style.background = '#dcfce7';
-          b.style.color = '#166534';
-          b.style.borderColor = '#86efac';
-        } else {
-          b.style.background = '#ffffff';
-          b.style.color = '#1e293b';
-          b.style.borderColor = '#94a3b8';
-        }
-      });
-      if (stageNum === 1) {
-        vlabAnimProgress = 12;
-        stopVlabGraphicLoop();
-        drawVlabGraphicFrame(vlabAnimProgress);
-      } else if (stageNum === 2) {
-        startVlabGraphicLoop();
-      } else {
-        vlabAnimProgress = 100;
-        stopVlabGraphicLoop();
-        drawVlabGraphicFrame(100);
-      }
-      playLabSoundCue('stage');
-    }
-
-    function getLiveVlabInputValues() {
-      const vals = {};
-      document.querySelectorAll('#vlabDynamicParams input, #vlabDynamicParams textarea').forEach(inp => {
-        const key = inp.id.replace(/^vlab_/, '');
-        vals[key] = inp.value;
-      });
-      return vals;
-    }
-
-    function computeLiveMeterSummary(expMode, p) {
-      const v = getLiveVlabInputValues();
-      if (expMode === 'photosynthesis') {
-        const co2 = Number(v.co2Ppm || 400);
-        const ppfd = Math.round(p * 1200);
-        const pMax = 18.5 * Math.max(0.4, Math.min(1.8, co2 / 400));
-        const rate = ppfd === 0 ? -1.6 : ((pMax * ppfd) / (180 + ppfd) - 1.6);
-        return {
-          primary: `PPFD: ${ppfd} µmol/m²/s | Pn: ${rate.toFixed(2)} µmol CO₂/m²/s`,
-          secondary: `CO₂: ${co2} ppm`,
-          metricVal: rate.toFixed(2) + ' µmol/m²/s'
-        };
-      }
-      if (expMode === 'osmosis_plasmolysis') {
-        const conc = Number(v.conc || 0.4);
-        const tempC = Number(v.tempC || 27);
-        const psi = (-1.0 * conc * 0.08314 * (273.15 + tempC)).toFixed(2);
-        const maxPlasm = conc <= 0.2 ? 0 : Math.min(100, Math.round(((conc - 0.2) / 0.5) * 100));
-        const curPlasm = Math.round(maxPlasm * p);
-        return {
-          primary: `Ψs: ${psi} bar | Plasmolysis: ${curPlasm}%`,
-          secondary: `Sucrose: ${conc} M @ ${tempC}°C`,
-          metricVal: `${curPlasm}% (Ψs=${psi} bar)`
-        };
-      }
-      if (expMode === 'mitosis_karyotype') {
-        const tot = Math.max(1, Number(v.totalCells || 500));
-        const div = Number(v.dividingCells || 65);
-        const mi = ((div / tot) * 100).toFixed(2);
-        return {
-          primary: `Mitotic Index: ${mi}% (${div}/${tot} cells)`,
-          secondary: `2n = ${v.diploid2n || 14}`,
-          metricVal: `MI = ${mi}%`
-        };
-      }
-      if (expMode === 'chromosome_aberrations') {
-        const scored = Math.max(1, Number(v.scoredDividing || 200));
-        const totAb = Number(v.anaphaseBridges || 6) + Number(v.laggards || 5) + Number(v.fragments || 4) + Number(v.micronuclei || 3);
-        const pct = ((totAb / scored) * 100).toFixed(2);
-        return {
-          primary: `Aberration Freq: ${pct}% (${totAb}/${scored})`,
-          secondary: `Bridges:${v.anaphaseBridges || 6} Lag:${v.laggards || 5}`,
-          metricVal: `${pct}% Aberrant`
-        };
-      }
-      if (expMode === 'spectrophotometry_extraction') {
-        const w = Math.max(0.01, Number(v.sampleGrams || 0.5));
-        const vol = Number(v.solventMl || 25);
-        const a663 = Number(v.a663 || 0.62);
-        const a645 = Number(v.a645 || 0.24);
-        const chlA = (((12.7 * a663 - 2.69 * a645) * vol) / (1000 * w)).toFixed(3);
-        const chlB = (((22.9 * a645 - 4.68 * a663) * vol) / (1000 * w)).toFixed(3);
-        const tot = (Number(chlA) + Number(chlB)).toFixed(3);
-        return {
-          primary: `Total Chl: ${tot} mg/g (a:${chlA}, b:${chlB})`,
-          secondary: `A663:${a663} | A645:${a645}`,
-          metricVal: `${tot} mg/g FW`
-        };
-      }
-      if (expMode === 'enzyme_kinetics') {
-        const vmax = Number(v.vmax || 50) * Number(v.activityFactor || 1);
-        const km = Math.max(0.1, Number(v.km || 12));
-        const s = Number((p * 80).toFixed(1));
-        const vel = ((vmax * s) / (km + s)).toFixed(2);
-        return {
-          primary: `[S]: ${s} mM | Velocity v: ${vel} µmol/min/mg`,
-          secondary: `Km: ${km} mM | Vmax: ${vmax.toFixed(1)}`,
-          metricVal: `v=${vel} @ [S]=${s}mM`
-        };
-      }
-      if (expMode === 'transpiration_potometer') {
-        const rh = Number(v.humidityPct || 55);
-        const wind = Number(v.airflowLevel || 3);
-        const t = Number(v.tempC || 28);
-        const rate = (0.42 * Math.max(0.2, 1 + (t - 25) * 0.045) * Math.max(0.15, (100 - rh) / 45) * (1 + wind * 0.14)).toFixed(3);
-        return {
-          primary: `Transpiration: ${rate} mL/cm²/hr`,
-          secondary: `RH:${rh}% | Wind:${wind} | ${t}°C`,
-          metricVal: `${rate} mL/cm²/hr`
-        };
-      }
-      if (expMode === 'pollen_germination') {
-        const opt = Number(v.optSucrose || 15);
-        const b = Number(v.boronPpm || 100);
-        const pct = Math.min(98, 86 * (1 + Math.min(0.25, b / 800)) * p).toFixed(1);
-        return {
-          primary: `Germination: ${pct}% | Tube Growth Active`,
-          secondary: `Sucrose:${opt}% | Boron:${b}ppm`,
-          metricVal: `${pct}% Germ.`
-        };
-      }
-      if (expMode === 'karyotype_idiogram') {
-        return {
-          primary: `Idiogram Scaling & Centromere Alignment`,
-          secondary: `Unit: ${v.unitLabel || 'um'} | SAT: ${v.satChromosomes || 'None'}`,
-          metricVal: `Aligned (${v.unitLabel || 'um'})`
-        };
-      }
-      if (expMode === 'soxhlet_extraction') {
-        const sG = Math.max(0.1, Number(v.sampleGrams || 15));
-        const eG = Number(v.extractGrams || 2.4);
-        const yld = ((eG / sG) * 100).toFixed(2);
-        return {
-          primary: `Extractive Yield: ${yld}% w/w (${eG}g / ${sG}g)`,
-          secondary: `Solvent: ${v.solventName || 'Ethanol'}`,
-          metricVal: `${yld}% w/w`
-        };
-      }
-      if (expMode === 'clevenger_extraction') {
-        const mG = Math.max(1, Number(v.plantMassGrams || 150));
-        const oMl = Number(v.oilVolumeMl || 1.35);
-        const yVw = ((oMl / mG) * 100).toFixed(3);
-        return {
-          primary: `Essential Oil Yield: ${yVw}% v/w (${(oMl * p).toFixed(2)} mL)`,
-          secondary: `Herb: ${mG}g | ρ: ${v.oilDensity || 0.88}`,
-          metricVal: `${yVw}% v/w`
-        };
-      }
-      if (expMode === 'steam_distillation') {
-        const kg = Math.max(0.1, Number(v.biomassKg || 2.0));
-        const ml = Number(v.oilVolumeMl || 6.4);
-        const rec = (ml / kg).toFixed(2);
-        return {
-          primary: `Specific Recovery: ${rec} mL/kg (${(ml * p).toFixed(2)} mL)`,
-          secondary: `Steam: ${v.steamBar || 1.5} bar`,
-          metricVal: `${rec} mL/kg`
-        };
-      }
-      if (expMode === 'cold_press_extraction') {
-        const raw = Math.max(1, Number(v.rawMassGrams || 250));
-        const oil = Number(v.pressedOilGrams || 62.5);
-        const pct = ((oil / raw) * 100).toFixed(2);
-        return {
-          primary: `Mechanical Yield: ${pct}% w/w (${oil}g oil)`,
-          secondary: `Temp: ${v.pressTempC || 32}°C (<40°C)`,
-          metricVal: `${pct}% w/w`
-        };
-      }
-      if (expMode === 'chromatography_rf') {
-        const sf = Math.max(0.1, Number(v.solventFrontCm || 12));
-        return {
-          primary: `Solvent Front: ${(sf * p).toFixed(1)} / ${sf} cm`,
-          secondary: `TLC / Paper Partitioning`,
-          metricVal: `Front=${sf} cm`
-        };
-      }
-      if (expMode === 'centrifugation_rcf') {
-        const rpm = Number(v.rpm || 6000);
-        const r = Number(v.radiusCm || 8.5);
-        const rcf = Math.round(1.118 * r * Math.pow(rpm / 1000, 2));
-        return {
-          primary: `Speed: ${Math.round(rpm * p)} RPM | RCF: ${Math.round(rcf * p)} × g`,
-          secondary: `Radius r = ${r} cm (Max ${rcf} × g)`,
-          metricVal: `${rcf} × g @ ${rpm} RPM`
-        };
-      }
-      if (expMode === 'electrophoresis_mobility') {
-        const volt = Number(v.voltageV || 100);
-        const len = Math.max(0.5, Number(v.gelLengthCm || 8));
-        const mins = Math.max(1, Number(v.runTimeMins || 45));
-        const field = (volt / len).toFixed(2);
-        const vel = ((len / mins) * 60).toFixed(2);
-        return {
-          primary: `Field E: ${field} V/cm | Velocity: ${vel} cm/hr`,
-          secondary: `${volt} V • ${mins} min`,
-          metricVal: `E=${field} V/cm`
-        };
-      }
-      if (expMode === 'colorimetry_beer_lambert') {
-        const eps = Math.max(0.0001, Number(v.molarAbsorptivity || 0.045));
-        const l = Math.max(0.1, Number(v.pathLengthCm || 1.0));
-        const abs = Number(v.sampleAbsorbance || 0.54);
-        const conc = (abs / (eps * l)).toFixed(3);
-        return {
-          primary: `Absorbance A: ${abs} | Conc c: ${conc}`,
-          secondary: `ε=${eps} • l=${l} cm`,
-          metricVal: `c=${conc} (A=${abs})`
-        };
-      }
-      if (expMode === 'pharmacognosy_raw_drug_id') {
-        const s = Number(v.stomataCount || 18);
-        const e = Math.max(1, Number(v.epidermalCount || 82));
-        const si = ((s / (e + s)) * 100).toFixed(2);
-        return {
-          primary: `Stomatal Index (SI): ${si}% | Vein-Islets: ${v.veinIslets || 14}`,
-          secondary: `${v.drugName || 'Crude Drug'}`,
-          metricVal: `SI=${si}%`
-        };
-      }
-      if (expMode === 'pharmacognosy_quality_control') {
-        const pass = Number(v.fomPct || 1.2) <= Number(v.fomLimit || 2.0) &&
-          Number(v.lodPct || 7.5) <= Number(v.lodLimit || 10.0) &&
-          Number(v.totalAshPct || 8.4) <= Number(v.totalAshLimit || 12.0) &&
-          Number(v.acidAshPct || 1.1) <= Number(v.acidAshLimit || 2.0);
-        return {
-          primary: `Pharmacopoeial Status: ${pass ? 'COMPLIANT (PASS)' : 'OUT OF LIMIT'}`,
-          secondary: `Ash: ${v.totalAshPct || 8.4}% | LOD: ${v.lodPct || 7.5}%`,
-          metricVal: pass ? 'PASS' : 'LIMIT EXCEEDED'
-        };
-      }
-      if (expMode === 'perfume_formulation_spray') {
-        const oils = Number(v.topMl || 1.5) + Number(v.midMl || 2.0) + Number(v.baseMl || 1.0);
-        const conc = oils + Number(v.fixativeMl || 0.5);
-        const tot = conc + Number(v.solventMl || 25.0);
-        const pct = tot > 0 ? ((conc / tot) * 100).toFixed(1) : '0';
-        return {
-          primary: `Batch: ${tot.toFixed(1)} mL | Concentrate: ${pct}%`,
-          secondary: `T:${v.topMl || 1.5} M:${v.midMl || 2.0} B:${v.baseMl || 1.0} F:${v.fixativeMl || 0.5}`,
-          metricVal: `${pct}% (${tot.toFixed(1)} mL)`
-        };
-      }
-      if (expMode === 'page_sds_gel') {
-        const dye = Math.max(0.5, Number(v.dyeFrontCm || 7.5));
-        const band = Math.min(dye, Number(v.sampleDistCm || 3.6));
-        const rf = (band / dye).toFixed(3);
-        const mw = Math.pow(10, 2.35 - 1.35 * Number(rf)).toFixed(1);
-        return {
-          primary: `Rf: ${rf} | Estimated MW: ~${mw} kDa`,
-          secondary: `${v.gelPct || 12}% Gel @ ${v.voltageV || 120} V`,
-          metricVal: `Rf=${rf} (~${mw} kDa)`
-        };
-      }
-      return { primary: 'READOUT: ACTIVE', secondary: 'BENCH READY', metricVal: 'Recorded' };
-    }
-
-    function drawLabBenchChrome(ctx, w, h, titleText) {
-      // Realistic dark laboratory cabinet + steel benchtop + scale grid
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#091322');
-      bg.addColorStop(0.84, '#132238');
-      bg.addColorStop(0.85, '#334155');
-      bg.addColorStop(1, '#1e293b');
-      ctx.fillStyle = bg;
+    function drawLabBackdrop(ctx, w, h, titleText) {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0b1320');
+      grad.addColorStop(1, '#162238');
+      ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle optical grid lines
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-      ctx.lineWidth = 1;
-      for (let gx = 20; gx < w; gx += 40) {
-        ctx.beginPath(); ctx.moveTo(gx, 32); ctx.lineTo(gx, h - 42); ctx.stroke();
-      }
-      for (let gy = 40; gy < h - 42; gy += 40) {
-        ctx.beginPath(); ctx.moveTo(16, gy); ctx.lineTo(w - 16, gy); ctx.stroke();
-      }
-
-      // Bench surface highlight
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(0, h - 44, w, 4);
-
-      // Apparatus header bar
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.fillRect(0, 0, w, 30);
-      ctx.font = '700 12.5px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(titleText, 14, 20);
-    }
-
-    function drawGlassBeakerOrVessel(ctx, x, y, width, height, liquidColor, fillRatio) {
-      ctx.save();
-      // Glass body
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
-      ctx.lineWidth = 2.2;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-      ctx.beginPath();
-      ctx.roundRect(x, y, width, height, [2, 2, 10, 10]);
-      ctx.fill();
-      ctx.stroke();
-
-      // Liquid inside
-      const clampedFill = Math.max(0.05, Math.min(0.92, fillRatio));
-      const liqH = (height - 6) * clampedFill;
-      ctx.fillStyle = liquidColor;
-      ctx.beginPath();
-      ctx.roundRect(x + 2, y + height - 3 - liqH, width - 4, liqH, [0, 0, 8, 8]);
-      ctx.fill();
-
-      // Graduation ticks
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
-      ctx.lineWidth = 1;
-      for (let t = 1; t <= 4; t++) {
-        const ty = y + (height / 5) * t;
-        ctx.beginPath();
-        ctx.moveTo(x + 6, ty);
-        ctx.lineTo(x + (t % 2 === 0 ? 18 : 12), ty);
-        ctx.stroke();
-      }
-      ctx.restore();
+      ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(titleText, 16, 22);
     }
 
     function drawVlabGraphicFrame(progressPct) {
       const canvas = document.getElementById('vlabGraphicCanvas');
       const frameLbl = document.getElementById('vlabGraphicFrameLabel');
       const scrub = document.getElementById('vlabGraphicScrubber');
-      const mPrim = document.getElementById('vlabMeterPrimary');
-      const mSec = document.getElementById('vlabMeterSecondary');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
       const h = canvas.height;
       const p = Math.max(0, Math.min(100, Number(progressPct || 0))) / 100;
 
-      if (frameLbl) frameLbl.textContent = 'RUN: ' + Math.round(p * 100) + '%';
+      if (frameLbl) frameLbl.textContent = 'Stage: ' + Math.round(p * 100) + '%';
       if (scrub) scrub.value = Math.round(p * 100);
 
-      const meter = computeLiveMeterSummary(vlabActiveExpMode, p);
-      if (mPrim) mPrim.textContent = meter.primary;
-      if (mSec) mSec.textContent = meter.secondary;
-
       ctx.clearRect(0, 0, w, h);
-      const liveVals = getLiveVlabInputValues();
 
+      // 1. PHOTOSYNTHESIS (Light PPFD & CO2 assimilation)
       if (vlabActiveExpMode === 'photosynthesis') {
-        drawLabBenchChrome(ctx, w, h, 'Photosynthetic O₂ Evolution & LED Light Bank Bench');
-        // LED Light Bank Housing on left
-        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
-        ctx.fillRect(36, 68, 64, 155); ctx.strokeRect(36, 68, 64, 155);
-        for (let b = 0; b < 5; b++) {
-          ctx.fillStyle = p > 0.05 ? '#fde047' : '#475569';
-          ctx.beginPath(); ctx.arc(68, 90 + b * 28, 7, 0, Math.PI * 2); ctx.fill();
-        }
-        // Light beam cone
-        if (p > 0.05) {
-          const beamGrad = ctx.createLinearGradient(100, 145, 295, 145);
-          beamGrad.addColorStop(0, `rgba(250, 204, 21, ${0.15 + p * 0.35})`);
-          beamGrad.addColorStop(1, 'rgba(250, 204, 21, 0.02)');
-          ctx.fillStyle = beamGrad;
-          ctx.beginPath(); ctx.moveTo(100, 74); ctx.lineTo(295, 58); ctx.lineTo(295, 235); ctx.lineTo(100, 218); ctx.closePath(); ctx.fill();
-        }
-        // Glass water bath + inverted funnel & gas collection tube
-        drawGlassBeakerOrVessel(ctx, 295, 58, 175, 198, 'rgba(14, 165, 233, 0.22)', 0.85);
-        // Hydrilla / aquatic sprig
-        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(382, 236); ctx.lineTo(382, 178); ctx.stroke();
-        for (let lf = 0; lf < 6; lf++) {
-          const ly = 225 - lf * 8;
-          ctx.beginPath(); ctx.moveTo(382, ly); ctx.lineTo(364, ly - 5); ctx.moveTo(382, ly); ctx.lineTo(400, ly - 5); ctx.stroke();
-        }
-        // Inverted glass funnel & graduated test tube
-        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(344, 238); ctx.lineTo(372, 162); ctx.lineTo(392, 162); ctx.lineTo(420, 238); ctx.stroke();
-        ctx.strokeRect(370, 72, 24, 90);
-        // Gas pocket at top of test tube growing with p
-        const gasH = 6 + p * 46;
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
-        ctx.fillRect(372, 74, 20, gasH);
+        drawLabBackdrop(ctx, w, h, 'Photosynthesis — Photon Flux (PPFD), Thylakoid Electron Flow & O2/Glucose Output');
+        // Leaf cross-section panel on left
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5;
+        ctx.fillStyle = 'rgba(22, 101, 52, 0.35)';
+        ctx.beginPath(); ctx.roundRect(24, 48, 250, 150, 12); ctx.fill(); ctx.stroke();
 
-        // Rising O2 bubbles
-        const bubbles = Math.round(p * 16);
-        for (let i = 0; i < bubbles; i++) {
-          const by = 162 - ((p * 95 + i * 19) % 72);
-          ctx.fillStyle = '#bae6fd';
-          ctx.beginPath(); ctx.arc(378 + (i % 3) * 4, by, 2.8, 0, Math.PI * 2); ctx.fill();
-        }
-        // Digital LUX / PPFD Meter Box on right
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
-        ctx.fillRect(515, 76, 205, 130); ctx.strokeRect(515, 76, 205, 130);
-        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 12px monospace';
-        ctx.fillText('QUANTUM PAR SENSOR', 530, 100);
-        ctx.fillStyle = '#4ade80'; ctx.font = 'bold 18px monospace';
-        ctx.fillText(Math.round(p * 1200) + ' µmol/m²/s', 530, 132);
-        ctx.fillStyle = '#fde047'; ctx.font = '12px monospace';
-        ctx.fillText('O₂ Gas Vol: ' + (p * 2.4).toFixed(2) + ' mL', 530, 160);
-        ctx.fillText('CO₂: ' + (liveVals.co2Ppm || 400) + ' ppm', 530, 182);
+        // Chloroplasts inside mesophyll
+        [[82, 92], [155, 102], [110, 152], [205, 142]].forEach(([cx, cy], idx) => {
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath(); ctx.ellipse(cx, cy, 24, 13, (idx - 1) * 0.15, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#bbf7d0'; ctx.lineWidth = 1; ctx.stroke();
+        });
 
+        // Incoming light rays & O2 bubbles rising as p increases
+        const rayCount = Math.max(2, Math.round(2 + p * 6));
+        for (let i = 0; i < rayCount; i++) {
+          const rx = 45 + i * 32;
+          const ry = 32 + ((p * 90 + i * 17) % 55);
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + 8, ry + 18); ctx.stroke();
+        }
+        // Rising O2 bubbles on right chamber
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+        ctx.strokeRect(310, 48, 420, 150);
+        const bubbleCount = Math.round(p * 18);
+        for (let b = 0; b < bubbleCount; b++) {
+          const bx = 340 + ((b * 37) % 360);
+          const by = 185 - ((p * 140 + b * 29) % 125);
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.7)';
+          ctx.beginPath(); ctx.arc(bx, by, 3.5 + (b % 3), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#bae6fd'; ctx.font = '12px sans-serif';
+        ctx.fillText('Assimilatory Rate Progress: ' + Math.round(p * 100) + '%  |  O2 Evolution Active', 325, 70);
+
+      // 2. OSMOSIS & PLASMOLYSIS
       } else if (vlabActiveExpMode === 'osmosis_plasmolysis') {
-        drawLabBenchChrome(ctx, w, h, 'Compound Microscope (40x) — Epidermal Peel Osmosis & Plasmolysis');
-        // Microscope circular eyepiece field of view
-        const cx = 310, cy = 152, r = 108;
-        ctx.save();
-        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-        ctx.fillStyle = '#1e1b4b'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        drawLabBackdrop(ctx, w, h, 'Osmosis & Plasmolysis — Cell Wall vs. Shrinking Protoplast in Hypertonic Medium');
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3.5;
+        ctx.strokeRect(190, 44, 380, 156);
 
-        // Outer cellulose cell wall (hexagonal/rectangular epidermal cell)
-        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4;
-        ctx.strokeRect(cx - 88, cy - 58, 176, 116);
+        const shrink = p * 54;
+        const px = 198 + shrink * 0.65;
+        const py = 52 + shrink * 0.5;
+        const pw = Math.max(95, 364 - shrink * 1.3);
+        const ph = Math.max(52, 140 - shrink);
 
-        const conc = Number(liveVals.conc || 0.4);
-        const maxShrink = conc <= 0.2 ? 0 : Math.min(48, ((conc - 0.2) / 0.5) * 48);
-        const shrink = maxShrink * p;
-        const px = cx - 82 + shrink * 0.75;
-        const py = cy - 52 + shrink * 0.55;
-        const pw = Math.max(54, 164 - shrink * 1.5);
-        const ph = Math.max(36, 104 - shrink * 1.1);
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.28)';
+        ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.fill(); ctx.stroke();
 
-        // Anthocyanin-stained protoplast (Rhoeo leaf peel)
-        ctx.fillStyle = 'rgba(217, 70, 239, 0.55)';
-        ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 16); ctx.fill(); ctx.stroke();
+        // Vacuole shrinking inside protoplast
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.beginPath(); ctx.ellipse(px + pw * 0.5, py + ph * 0.5, pw * 0.26, ph * 0.26, 0, 0, Math.PI * 2); ctx.fill();
 
-        // Nucleus inside protoplast
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath(); ctx.arc(px + pw * 0.3, py + ph * 0.45, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        ctx.fillStyle = '#f8fafc'; ctx.font = '12px sans-serif';
+        ctx.fillText('Rigid Cell Wall', 196, 39);
+        ctx.fillText('Protoplast Detachment: ' + Math.round(p * 100) + '%', px + 14, py + 20);
 
-        // Eyepiece bezel
-        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      // 3. MITOSIS & KARYOTYPE (Spindle pole migration of sister chromatids)
+      } else if (vlabActiveExpMode === 'mitosis_karyotype') {
+        drawLabBackdrop(ctx, w, h, 'Cytogenetics — Mitotic Spindle & Anaphase Poleward Chromatids');
+        const cx = 380, cy = 124;
+        ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(cx, cy, 175, 66, 0, 0, Math.PI * 2); ctx.stroke();
 
-        // Side callout card
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
-        ctx.fillRect(465, 62, 260, 176); ctx.strokeRect(465, 62, 260, 176);
-        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px sans-serif';
-        ctx.fillText('Microscope Field Telemetry', 480, 86);
-        ctx.fillStyle = '#86efac'; ctx.font = '12px monospace';
-        ctx.fillText('Sucrose Bath : ' + conc + ' M', 480, 114);
-        ctx.fillText('Temp         : ' + (liveVals.tempC || 27) + ' °C', 480, 136);
-        ctx.fillStyle = '#f0abfc';
-        ctx.fillText('Protoplast   : ' + (conc <= 0.2 ? 'TURGID' : 'CONTRACTING'), 480, 162);
-        ctx.fillStyle = '#fde047';
-        ctx.fillText('Magnification: 400x (40x Obj)', 480, 190);
+        // Spindle poles
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath(); ctx.arc(cx - 160, cy, 5, 0, Math.PI * 2); ctx.arc(cx + 160, cy, 5, 0, Math.PI * 2); ctx.fill();
 
-      } else if (vlabActiveExpMode === 'spectrophotometry_extraction' || vlabActiveExpMode === 'colorimetry_beer_lambert') {
-        drawLabBenchChrome(ctx, w, h, 'UV-Vis Spectrophotometer / Colorimeter Optical Bench');
-        // Tungsten/Deuterium Lamp Housing
-        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
-        ctx.fillRect(34, 98, 76, 98); ctx.strokeRect(34, 98, 76, 98);
-        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(72, 147, 16, 0, Math.PI * 2); ctx.fill();
+        const sep = p * 105;
+        for (let k = -2; k <= 2; k++) {
+          const yOff = k * 20;
+          // Left migrating chromatid
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(cx - 12 - sep, cy + yOff - 7); ctx.lineTo(cx - 20 - sep, cy + yOff); ctx.lineTo(cx - 12 - sep, cy + yOff + 7); ctx.stroke();
+          // Right migrating chromatid
+          ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(cx + 12 + sep, cy + yOff - 7); ctx.lineTo(cx + 20 + sep, cy + yOff); ctx.lineTo(cx + 12 + sep, cy + yOff + 7); ctx.stroke();
+        }
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
+        ctx.fillText('Chromatid Separation Progress: ' + Math.round(p * 100) + '%', 24, 212);
 
-        // Monochromator Prism / Slit
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.moveTo(155, 112); ctx.lineTo(188, 178); ctx.lineTo(122, 178); ctx.closePath(); ctx.fill();
+      // 4. CHROMOSOME ABERRATIONS (Bridges, laggards, fragments)
+      } else if (vlabActiveExpMode === 'chromosome_aberrations') {
+        drawLabBackdrop(ctx, w, h, 'Cytogenetics — Chromatin Bridge, Laggard & Fragment Formation');
+        const leftX = 220 - p * 45;
+        const rightX = 540 + p * 45;
+        ctx.fillStyle = '#60a5fa';
+        ctx.beginPath(); ctx.arc(leftX, 122, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath(); ctx.arc(rightX, 122, 28, 0, Math.PI * 2); ctx.fill();
 
-        // Incident monochromatic beam
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
-        ctx.fillRect(88, 141, 210, 12);
+        // Chromatin bridge stretching between poles
+        ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(leftX + 24, 114); ctx.lineTo(rightX - 24, 114); ctx.stroke();
 
-        // Sample Cuvette Holder
-        const isChl = vlabActiveExpMode === 'spectrophotometry_extraction';
-        const liqCol = isChl ? 'rgba(22, 163, 74, 0.78)' : 'rgba(37, 99, 235, 0.72)';
-        drawGlassBeakerOrVessel(ctx, 298, 86, 62, 128, liqCol, 0.82);
+        // Lagging fragment in center
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.ellipse(380, 152 + Math.sin(p * 6) * 6, 12, 5, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde047'; ctx.font = '12px sans-serif';
+        ctx.fillText('Red: Anaphase Bridge   |   Yellow: Lagging Fragment', 24, 212);
 
-        // Transmitted attenuated beam
-        const absVal = Number(isChl ? (liveVals.a663 || 0.62) : (liveVals.sampleAbsorbance || 0.54));
-        const transAlpha = Math.max(0.12, Math.min(0.85, Math.pow(10, -absVal * p)));
-        ctx.fillStyle = isChl ? `rgba(74, 222, 128, ${transAlpha})` : `rgba(96, 165, 250, ${transAlpha})`;
-        ctx.fillRect(360, 143, 155, 8);
-
-        // Photodiode Detector & Digital Readout
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
-        ctx.fillRect(515, 86, 212, 130); ctx.strokeRect(515, 86, 212, 130);
-        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px monospace';
-        ctx.fillText('DIGITAL ABSORBANCE METER', 528, 108);
-        ctx.fillStyle = '#34d399'; ctx.font = 'bold 22px monospace';
-        ctx.fillText('A = ' + (absVal * p).toFixed(3), 528, 142);
-        ctx.fillStyle = '#38bdf8'; ctx.font = '12px monospace';
-        ctx.fillText('%T = ' + (Math.pow(10, -(absVal * p)) * 100).toFixed(1) + '%', 528, 170);
-        ctx.fillText(isChl ? 'λ = 663 / 645 nm' : 'Path l = ' + (liveVals.pathLengthCm || 1.0) + ' cm', 528, 194);
-
-      } else if (vlabActiveExpMode === 'page_sds_gel') {
-        const pInfo = (vlabActiveChartData && vlabActiveChartData.pageData) ? vlabActiveChartData.pageData : {
-          gelPct: Number(liveVals.gelPct || 12),
-          voltageV: Number(liveVals.voltageV || 120),
-          rfVal: Math.min(1, Number(liveVals.sampleDistCm || 3.6) / Math.max(0.5, Number(liveVals.dyeFrontCm || 7.5))),
-          estMwKda: Math.pow(10, 2.35 - 1.35 * (Number(liveVals.sampleDistCm || 3.6) / Math.max(0.5, Number(liveVals.dyeFrontCm || 7.5)))).toFixed(1)
-        };
-        drawLabBenchChrome(ctx, w, h, 'Vertical PAGE Electrophoresis Chamber (' + pInfo.gelPct + '% Gel @ ' + pInfo.voltageV + ' V)');
-
-        // Power Supply Unit on left
-        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
-        ctx.fillRect(28, 72, 175, 165); ctx.strokeRect(28, 72, 175, 165);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(42, 92, 146, 44);
-        ctx.fillStyle = '#ef4444'; ctx.font = 'bold 18px monospace';
-        ctx.fillText(Math.round(pInfo.voltageV * (p > 0.02 ? 1 : 0)) + ' V DC', 54, 120);
-        // Red (+) and Black (-) electrode leads
-        ctx.strokeStyle = '#111827'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(203, 108); ctx.lineTo(255, 64); ctx.stroke();
-        ctx.strokeStyle = '#ef4444';
-        ctx.beginPath(); ctx.moveTo(203, 212); ctx.lineTo(255, 232); ctx.stroke();
-
-        // Buffer Tank & Gel Cassette
-        const tx = 255, ty = 48, tw = 270, th = 205;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.1)'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
-        ctx.fillRect(tx, ty, tw, th); ctx.strokeRect(tx, ty, tw, th);
-
-        // Stacking Gel & Resolving Gel
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
-        ctx.fillRect(tx + 18, ty + 14, tw - 36, 30);
-        ctx.fillStyle = 'rgba(125, 211, 252, 0.16)';
-        ctx.fillRect(tx + 18, ty + 44, tw - 36, th - 58);
-
-        // Sample Wells at top of stacking gel
-        [295, 355, 415, 475].forEach((wx, idx) => {
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(wx - 14, ty + 14, 28, 10);
-          ctx.fillStyle = '#cbd5e1'; ctx.font = '10px sans-serif';
-          ctx.fillText('L' + (idx + 1), wx - 6, ty + 11);
-        });
-
-        const maxTravel = th - 66;
-        // Lane 1: Protein Ladder
-        [0.16, 0.30, 0.46, 0.58, 0.72, 0.84, 0.94].forEach(rf => {
+      // 5. KARYOTYPE & IDIOGRAM (Arms elongating & banding)
+      } else if (vlabActiveExpMode === 'karyotype_idiogram') {
+        drawLabBackdrop(ctx, w, h, 'Cytogenetics — Idiogram Arm Scaling & Centromeric Alignment');
+        const scale = 0.35 + p * 0.65;
+        for (let i = 0; i < 6; i++) {
+          const x = 130 + i * 105;
+          const sH = (26 + (5 - i) * 4) * scale;
+          const lH = (44 + (5 - i) * 7) * scale;
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(x - 8, 120 - sH, 16, sH);
           ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(281, ty + 46 + p * maxTravel * rf, 28, 3.2);
-        });
-        // Lane 2: Unknown Sample Band
-        ctx.fillStyle = '#f472b6';
-        ctx.fillRect(341, ty + 46 + p * maxTravel * pInfo.rfVal, 28, 4.5);
+          ctx.fillRect(x - 8, 125, 16, lH);
+          ctx.fillStyle = '#f8fafc'; ctx.font = '11px sans-serif';
+          ctx.fillText('Chr ' + (i + 1), x - 14, 206);
+        }
 
-        // Bromophenol Blue Dye Front
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(tx + 20, ty + 46 + p * maxTravel, tw - 40, 3);
+      // 6. SPECTROPHOTOMETRY & COLORIMETRY (Light beam through cuvette -> detector)
+      } else if (vlabActiveExpMode === 'spectrophotometry_extraction' || vlabActiveExpMode === 'colorimetry_beer_lambert') {
+        drawLabBackdrop(ctx, w, h, 'Optical Spectrometry — Monochromatic Beam Attenuation Through Sample Cuvette');
+        // Light source
+        ctx.fillStyle = '#facc15'; ctx.fillRect(45, 92, 52, 48);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif'; ctx.fillText('LAMP', 54, 120);
 
-        // Right Legend Panel
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#475569';
-        ctx.fillRect(545, 72, 190, 165); ctx.strokeRect(545, 72, 190, 165);
-        ctx.fillStyle = '#38bdf8'; ctx.font = '12px sans-serif';
-        ctx.fillText('■ Lane 1: MW Ladder', 558, 102);
-        ctx.fillStyle = '#f472b6';
-        ctx.fillText('■ Lane 2: Sample Band', 558, 128);
-        ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 12px monospace';
-        ctx.fillText('Rf : ' + Number(pInfo.rfVal).toFixed(3), 558, 162);
-        ctx.fillText('MW : ~' + pInfo.estMwKda + ' kDa', 558, 186);
+        // Incident beam
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+        ctx.fillRect(97, 104, 195, 24);
 
-      } else if (vlabActiveExpMode === 'soxhlet_extraction' || vlabActiveExpMode === 'clevenger_extraction' || vlabActiveExpMode === 'steam_distillation') {
-        drawLabBenchChrome(ctx, w, h, 'Glassware Extraction & Distillation Rig — Heating Mantle, Condenser & Receiver');
-        // Heating mantle + Round Bottom Flask
-        ctx.fillStyle = '#334155'; ctx.fillRect(150, 212, 110, 42);
-        ctx.fillStyle = p > 0.05 ? '#ef4444' : '#475569'; ctx.fillRect(162, 216, 86, 6);
-        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(205, 182, 42, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = `rgba(217, 119, 6, ${0.3 + p * 0.55})`;
-        ctx.beginPath(); ctx.arc(205, 184, 39, 0.2, Math.PI - 0.2); ctx.fill();
+        // Cuvette with green/colored extract whose density scales with p
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(292, 72, 68, 88);
+        ctx.fillStyle = `rgba(16, 185, 129, ${0.25 + p * 0.65})`;
+        ctx.fillRect(294, 74, 64, 84);
 
-        // Extractor / Condenser column
-        ctx.strokeRect(185, 58, 40, 82);
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-        ctx.fillRect(186, 60, 38, 78);
+        // Attenuated transmitted beam
+        const atten = Math.max(0.15, 1 - p * 0.7);
+        ctx.fillStyle = `rgba(74, 222, 128, ${atten})`;
+        ctx.fillRect(360, 108, 220, 16);
 
-        // Vapor/condensate droplets
-        const dropY = 66 + ((p * 180) % 72);
+        // Detector
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(580, 88, 95, 56);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('DETECTOR', 595, 114);
+        ctx.fillText('Abs: ' + (0.1 + p * 0.9).toFixed(2), 596, 130);
+
+      // 7. ENZYME KINETICS (Substrate binding & product release)
+      } else if (vlabActiveExpMode === 'enzyme_kinetics') {
+        drawLabBackdrop(ctx, w, h, 'Enzyme Kinetics — Active Site Substrate Binding & Product Turnover');
+        // Enzyme pocket on left/center
+        ctx.fillStyle = '#6366f1';
+        ctx.beginPath(); ctx.arc(360, 120, 46, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0b1320';
+        ctx.beginPath(); ctx.arc(392, 120, 18, 0, Math.PI * 2); ctx.fill();
+
+        // Substrate approaching & converting to product
+        const subX = 120 + p * 255;
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(Math.min(392, subX), 120, 12, 0, Math.PI * 2); ctx.fill();
+
+        if (p > 0.55) {
+          const prodProgress = (p - 0.55) / 0.45;
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath(); ctx.arc(392 + prodProgress * 220, 95 - prodProgress * 25, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(392 + prodProgress * 220, 145 + prodProgress * 25, 11, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
+        ctx.fillText('Turnover Cycle: ' + Math.round(p * 100) + '%', 24, 212);
+
+      // 8. TRANSPIRATION POTOMETER (Meniscus movement along graduated capillary)
+      } else if (vlabActiveExpMode === 'transpiration_potometer') {
+        drawLabBackdrop(ctx, w, h, 'Ganong Potometer — Capillary Meniscus Displacement & Leaf Transpiration');
+        // Leafy shoot
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(150, 145); ctx.lineTo(150, 80); ctx.stroke();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.ellipse(125, 75, 26, 12, -0.3, 0, Math.PI * 2); ctx.ellipse(176, 75, 26, 12, 0.3, 0, Math.PI * 2); ctx.fill();
+
+        // Reservoir & horizontal capillary tube
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(125, 145, 50, 45);
+        ctx.strokeRect(175, 160, 460, 16);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.fillRect(176, 161, 458, 14);
+
+        // Air bubble moving left toward transpiring shoot
+        const bubbleX = 590 - p * 370;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(bubbleX, 168, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
+        ctx.fillText('Meniscus Uptake Displacement: ' + Math.round(p * 100) + '%', 200, 105);
+
+      // 9. POLLEN GERMINATION (Pollen grain & elongating pollen tube)
+      } else if (vlabActiveExpMode === 'pollen_germination') {
+        drawLabBackdrop(ctx, w, h, 'Pollen Germination — Exine Grain & Emerging Pollen Tube Elongation');
+        ctx.fillStyle = '#eab308'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(210, 122, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        const tubeLen = 15 + p * 360;
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(242, 122); ctx.lineTo(242 + tubeLen, 122 + Math.sin(p * 4) * 12); ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
+        ctx.fillText('Pollen Tube Growth: ' + Math.round(p * 100) + '%', 24, 212);
+
+      // 10. SOXHLET EXTRACTION (Siphon reflux & solvent enrichment)
+      } else if (vlabActiveExpMode === 'soxhlet_extraction') {
+        drawLabBackdrop(ctx, w, h, 'Soxhlet Extractor — Condenser Drip, Thimble Leaching & Siphon Cycle');
+        // Lower flask with extract deepening in color
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(380, 162, 34, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = `rgba(132, 204, 22, ${0.2 + p * 0.7})`;
+        ctx.beginPath(); ctx.arc(380, 162, 31, 0, Math.PI * 2); ctx.fill();
+
+        // Extractor body & thimble
+        ctx.strokeRect(352, 62, 56, 66);
+        ctx.fillStyle = '#a16207'; ctx.fillRect(360, 74, 40, 38);
+
+        // Dripping condensate
+        const dropY = 44 + ((p * 120) % 76);
         ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(205, dropY, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(380, dropY, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
+        ctx.fillText('Extraction Cycle Progress: ' + Math.round(p * 100) + '%', 24, 212);
 
-        // Side receiver / graduated oil trap
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.beginPath(); ctx.moveTo(225, 86); ctx.lineTo(395, 86); ctx.lineTo(395, 130); ctx.stroke();
-        drawGlassBeakerOrVessel(ctx, 372, 130, 46, 122, 'rgba(250, 204, 21, 0.82)', 0.15 + p * 0.65);
+      // 11. CLEVENGER & STEAM DISTILLATION (Boiling flask, condenser & oil separator)
+      } else if (vlabActiveExpMode === 'clevenger_extraction' || vlabActiveExpMode === 'steam_distillation') {
+        drawLabBackdrop(ctx, w, h, 'Essential Oil Distillation — Vapor Ascent, Condenser Cooling & Oil Trap');
+        // Boiling flask
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(170, 145, 38, 0, Math.PI * 2); ctx.stroke();
+        // Rising vapor & condenser line
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(170, 107); ctx.lineTo(170, 56); ctx.lineTo(520, 56); ctx.lineTo(520, 125); ctx.stroke();
 
-        ctx.fillStyle = '#f8fafc'; ctx.font = '12px monospace';
-        ctx.fillText('Condenser Cooling: ACTIVE', 455, 110);
-        ctx.fillStyle = '#fde047';
-        ctx.fillText('Distillate / Extract: ' + Math.round(p * 100) + '%', 455, 138);
+        // Oil layer accumulating in graduated trap
+        ctx.strokeStyle = '#e2e8f0'; ctx.strokeRect(502, 125, 36, 68);
+        const oilH = Math.max(4, p * 54);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(504, 191 - oilH, 32, oilH);
+        ctx.fillStyle = '#fde047'; ctx.font = '12px sans-serif';
+        ctx.fillText('Essential Oil Recovery: ' + Math.round(p * 100) + '%', 24, 212);
 
+      // 12. COLD PRESS EXTRACTION (Press platen compressing seeds/peel)
+      } else if (vlabActiveExpMode === 'cold_press_extraction') {
+        drawLabBackdrop(ctx, w, h, 'Cold Press Expression — Platen Compression & Oil Expulsion');
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(270, 56, 220, 136);
+
+        const pressOffset = p * 44;
+        // Moving press plate
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(274, 58 + pressOffset, 212, 16);
+
+        // Compressed cake & expelled oil droplets
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(290, 152, 180, 36);
+        const dropCount = Math.round(p * 12);
+        for (let d = 0; d < dropCount; d++) {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(510 + (d % 4) * 18, 80 + ((p * 100 + d * 19) % 100), 4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
+        ctx.fillText('Mechanical Compression: ' + Math.round(p * 100) + '%', 24, 212);
+
+      // 13. CHROMATOGRAPHY (Rf)
+      } else if (vlabActiveExpMode === 'chromatography_rf') {
+        drawLabBackdrop(ctx, w, h, 'Chromatography (Rf) — Mobile Phase Ascent & Solute Band Separation');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(250, 42, 260, 156);
+        const frontY = 182 - p * 126;
+        ctx.strokeStyle = '#2563eb'; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(250, frontY); ctx.lineTo(510, frontY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const colors = ['#16a34a', '#15803d', '#eab308', '#f97316'];
+        colors.forEach((col, i) => {
+          const sx = 290 + i * 58;
+          const spotY = 182 - p * (112 - i * 22);
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(sx, spotY, 7, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
+        ctx.fillText('Solvent Front Migration: ' + Math.round(p * 100) + '%', 24, 212);
+
+      // 14. CENTRIFUGATION (RCF)
       } else if (vlabActiveExpMode === 'centrifugation_rcf') {
-        drawLabBenchChrome(ctx, w, h, 'High-Speed Refrigerated Centrifuge — Rotor Chamber & Pellet Compaction');
-        const cx = 310, cy = 152;
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(cx, cy, 108, 0, Math.PI * 2); ctx.stroke();
-
-        const angle = p * Math.PI * 16;
+        drawLabBackdrop(ctx, w, h, 'Centrifugation (RCF) — Rotor Spin & Radial Pellet Sedimentation');
+        const cx = 380, cy = 122;
+        const angle = p * Math.PI * 12;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(angle);
-        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(-92, 0); ctx.lineTo(92, 0); ctx.moveTo(0, -92); ctx.lineTo(0, 92); ctx.stroke();
-
-        [[-82, 0], [82, 0], [0, -82], [0, 82]].forEach(([tx, ty]) => {
-          ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-          ctx.fillRect(tx - 10, ty - 16, 20, 32);
-          ctx.fillStyle = '#16a34a';
-          ctx.fillRect(tx - 8, ty + 16 - Math.max(3, p * 12), 16, Math.max(3, p * 12));
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-95, 0); ctx.lineTo(95, 0); ctx.moveTo(0, -60); ctx.lineTo(0, 60); ctx.stroke();
+        [-85, 85].forEach(tx => {
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(tx - 10, -22, 20, 44);
+          const pelletH = Math.max(3, p * 20);
+          ctx.fillStyle = '#22c55e'; ctx.fillRect(tx - 8, 22 - pelletH, 16, pelletH);
         });
         ctx.restore();
+        ctx.fillStyle = '#86efac'; ctx.font = '12px sans-serif';
+        ctx.fillText('Sedimentation Progress: ' + Math.round(p * 100) + '%', 24, 212);
 
-        const rpm = Number(liveVals.rpm || 6000);
-        const r = Number(liveVals.radiusCm || 8.5);
-        const rcf = Math.round(1.118 * r * Math.pow(rpm / 1000, 2));
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
-        ctx.fillRect(465, 76, 260, 150); ctx.strokeRect(465, 76, 260, 150);
-        ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 12px monospace';
-        ctx.fillText('ROTOR TELEMETRY', 482, 102);
-        ctx.fillStyle = '#4ade80'; ctx.font = 'bold 18px monospace';
-        ctx.fillText(Math.round(rpm * p) + ' RPM', 482, 134);
-        ctx.fillStyle = '#fde047'; ctx.font = 'bold 16px monospace';
-        ctx.fillText(Math.round(rcf * p) + ' × g (RCF)', 482, 164);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '12px monospace';
-        ctx.fillText('Radius r = ' + r + ' cm', 482, 194);
+      // 15. GEL ELECTROPHORESIS
+      } else if (vlabActiveExpMode === 'electrophoresis_mobility') {
+        drawLabBackdrop(ctx, w, h, 'Gel Electrophoresis — Cathode (-) to Anode (+) Band Migration');
+        ctx.fillStyle = '#1e3a5f'; ctx.fillRect(140, 56, 480, 124);
+        ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('(-) Cathode', 148, 76);
+        ctx.fillText('Anode (+)', 552, 76);
 
-      } else if (vlabActiveExpMode === 'chromatography_rf') {
-        drawLabBenchChrome(ctx, w, h, 'TLC Developing Chamber — Silica Plate & Mobile Phase Ascent');
-        // Glass chamber
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
-        ctx.strokeRect(220, 44, 320, 212);
-        // Solvent pool at bottom
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-        ctx.fillRect(222, 228, 316, 26);
-        // Silica plate
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(255, 56, 250, 184);
-
-        const frontY = 224 - p * 152;
-        ctx.strokeStyle = '#2563eb'; ctx.setLineDash([5, 4]);
-        ctx.beginPath(); ctx.moveTo(255, frontY); ctx.lineTo(505, frontY); ctx.stroke();
-        ctx.setLineDash([]);
-
-        const cols = ['#16a34a', '#15803d', '#eab308', '#f97316'];
-        cols.forEach((c, idx) => {
-          const sx = 292 + idx * 56;
-          const sy = 224 - p * (135 - idx * 26);
-          ctx.fillStyle = c;
-          ctx.beginPath(); ctx.arc(sx, sy, 7.5, 0, Math.PI * 2); ctx.fill();
+        const speeds = [0.35, 0.55, 0.78, 1.0];
+        const bandColors = ['#f472b6', '#38bdf8', '#34d399', '#facc15'];
+        speeds.forEach((sp, idx) => {
+          const yPos = 92 + idx * 20;
+          const xPos = 185 + p * 365 * sp;
+          ctx.fillStyle = bandColors[idx];
+          ctx.fillRect(xPos, yPos, 10, 11);
         });
 
-      } else if (vlabActiveExpMode === 'perfume_formulation_spray') {
-        drawLabBenchChrome(ctx, w, h, 'Perfumery Blending & Atomizer Dispersion Bench');
-        // Graduated mixing cylinder & spray bottle
-        drawGlassBeakerOrVessel(ctx, 70, 88, 66, 162, 'rgba(250, 204, 21, 0.65)', 0.72);
-        // Amber Spray Bottle
-        ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(185, 118, 72, 132, 10); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(206, 94, 30, 24);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(236, 100, 18, 12);
+      // 16. PHARMACOGNOSY RAW DRUG ID & QUALITY CONTROL
+      } else if (vlabActiveExpMode === 'pharmacognosy_raw_drug_id' || vlabActiveExpMode === 'pharmacognosy_quality_control') {
+        drawLabBackdrop(ctx, w, h, 'Pharmacognosy — Microscopic Authentication & Ash/Extractive Assay');
+        // Microscope field / crucible dual view
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(220, 124, 62, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.18)'; ctx.fill();
 
-        for (let i = 0; i < 32; i++) {
+        const cells = Math.max(3, Math.round(3 + p * 9));
+        for (let c = 0; c < cells; c++) {
+          const ang = (c / cells) * Math.PI * 2;
+          const rDist = 18 + (c % 2) * 20;
+          ctx.strokeStyle = '#86efac'; ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(220 + Math.cos(ang) * rDist, 124 + Math.sin(ang) * rDist, 10, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // QC bar readout on right
+        const barW = p * 260;
+        ctx.fillStyle = '#334155'; ctx.fillRect(340, 96, 260, 22);
+        ctx.fillStyle = '#10b981'; ctx.fillRect(340, 96, barW, 22);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '12px sans-serif';
+        ctx.fillText('Assay & QC Evaluation: ' + Math.round(p * 100) + '%', 340, 82);
+
+      // 17. PERFUME SPRAY FORMULATION
+      } else if (vlabActiveExpMode === 'perfume_formulation_spray') {
+        drawLabBackdrop(ctx, w, h, 'Perfumery Formulation — Atomizer Spray & Note Volatility Dispersion');
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(120, 94, 68, 44);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(188, 106, 24, 20);
+
+        for (let i = 0; i < 28; i++) {
           const spread = (i % 7) - 3;
-          const dx = 262 + ((p * 420 + i * 27) % 450);
-          const dy = 106 + spread * (9 + p * 22) + Math.sin(p * 8 + i) * 5;
-          const alpha = Math.max(0.15, 1 - ((dx - 262) / 460));
+          const dx = 218 + ((p * 390 + i * 27) % 420);
+          const dy = 116 + spread * (8 + p * 18) + Math.sin(p * 8 + i) * 5;
+          const alpha = Math.max(0.15, 1 - ((dx - 218) / 440));
           ctx.fillStyle = i % 3 === 0 ? `rgba(250, 204, 21, ${alpha})` : (i % 3 === 1 ? `rgba(244, 114, 182, ${alpha})` : `rgba(52, 211, 153, ${alpha})`);
           ctx.beginPath(); ctx.arc(dx, dy, 4 + (i % 3), 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = '#f8fafc'; ctx.font = '12px sans-serif';
-        ctx.fillText('Top (Gold) • Heart/Middle (Pink) • Base & Fixative (Emerald) Mist', 265, 236);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
+        ctx.fillText('Top (gold) • Middle (pink) • Base & Fixative (emerald) mist', 24, 212);
+
+      } else if (vlabActiveExpMode === 'page_sds_gel') {
+        const pInfo = (vlabActiveChartData && vlabActiveChartData.pageData) ? vlabActiveChartData.pageData : { gelPct: 12, voltageV: 120, rfVal: 0.48, estMwKda: 45 };
+        drawLabBackdrop(ctx, w, h, 'Vertical PAGE Tank — Stacking/Resolving Gel (' + pInfo.gelPct + '%), MW Ladder & Sample Band (~' + pInfo.estMwKda + ' kDa)');
+
+        const tankX = 230, tankY = 38, tankW = 300, tankH = 166;
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(tankX, tankY, tankW, tankH);
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.fillRect(tankX + 16, tankY + 12, tankW - 32, 26);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fillRect(tankX + 16, tankY + 38, tankW - 32, tankH - 52);
+
+        [290, 355, 420, 485].forEach(lx => {
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(lx, tankY + 12); ctx.lineTo(lx, tankY + tankH - 14); ctx.stroke();
+        });
+
+        const ladderRfs = [0.16, 0.30, 0.46, 0.58, 0.72, 0.84, 0.94];
+        const maxTravel = tankH - 56;
+        ladderRfs.forEach(rf => {
+          const by = tankY + 40 + p * maxTravel * rf;
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(276, by, 28, 3);
+        });
+
+        const sampleY = tankY + 40 + p * maxTravel * (pInfo.rfVal || 0.48);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(341, sampleY, 28, 4);
+
+        const dyeY = tankY + 40 + p * maxTravel;
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(tankX + 20, dyeY, tankW - 40, 3);
+
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '11px sans-serif';
+        ctx.fillText('Lane 1: MW Marker', 70, 82);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillText('Lane 2: Sample (~' + pInfo.estMwKda + ' kDa)', 70, 104);
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillText('Blue: Dye Front', 70, 126);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('Run: ' + Math.round(p * 100) + '%', 550, 120);
 
       } else {
-        // Rich generic laboratory apparatus view for remaining experiments (Mitosis, Aberrations, Idiogram, Enzyme Kinetics, Potometer, Pollen, Electrophoresis, Pharmacognosy)
-        drawLabBenchChrome(ctx, w, h, 'Laboratory Apparatus & Quantitative Assay Readout');
-        drawGlassBeakerOrVessel(ctx, 72, 74, 96, 176, 'rgba(16, 185, 129, 0.45)', 0.35 + p * 0.5);
-
-        // Microscope / Chamber Stage in center
-        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(335, 152, 92, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(30, 41, 59, 0.85)'; ctx.fill();
-
-        const nodes = 10;
-        for (let i = 0; i < nodes; i++) {
-          const ang = (i / nodes) * Math.PI * 2 + p * 2.5;
-          const rad = 24 + (i % 3) * 20;
-          ctx.fillStyle = i % 2 === 0 ? '#4ade80' : '#facc15';
-          ctx.beginPath();
-          ctx.arc(335 + Math.cos(ang) * rad, 152 + Math.sin(ang) * rad, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Digital Bench Readout Box on right
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
-        ctx.fillRect(475, 76, 250, 152); ctx.strokeRect(475, 76, 250, 152);
-        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px monospace';
-        ctx.fillText('LIVE BENCH TELEMETRY', 492, 102);
-        ctx.fillStyle = '#34d399'; ctx.font = 'bold 14px monospace';
-        ctx.fillText(meter.metricVal, 492, 134);
-        ctx.fillStyle = '#38bdf8'; ctx.font = '12px monospace';
-        ctx.fillText('Progress: ' + Math.round(p * 100) + '%', 492, 164);
-        ctx.fillStyle = '#fde047';
-        ctx.fillText('Stage ' + vlabProtocolStage + ' Active', 492, 192);
-      }
-    }
-
-    function handleVlabCanvasClick(ev) {
-      // Clicking on apparatus advances protocol or toggles run for hands-on bench feel
-      if (!vlabAnimPlaying) {
-        startVlabGraphicLoop();
-      } else {
-        recordCurrentVlabReading();
+        drawLabBackdrop(ctx, w, h, 'Virtual Lab Simulation Progression');
+        ctx.fillStyle = '#334155'; ctx.fillRect(60, 110, 640, 14);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(60, 110, 640 * p, 14);
       }
     }
 
@@ -3551,7 +2983,6 @@
 
     function restartVlabGraphic() {
       vlabAnimProgress = 0;
-      setVlabProtocolStage(1);
       drawVlabGraphicFrame(0);
       startVlabGraphicLoop();
     }
@@ -3562,62 +2993,185 @@
       drawVlabGraphicFrame(vlabAnimProgress);
     }
 
-    function recordCurrentVlabReading() {
-      const sel = document.getElementById('vlabExpType');
-      const expLabel = sel ? sel.options[sel.selectedIndex].text.split('—')[0].trim() : vlabActiveExpMode;
-      const meter = computeLiveMeterSummary(vlabActiveExpMode, vlabAnimProgress / 100);
-      vlabLoggedReadings.push({
-        trial: vlabLoggedReadings.length + 1,
-        experiment: expLabel,
-        stage: Math.round(vlabAnimProgress) + '%',
-        reading: meter.metricVal
-      });
-      renderVlabObservationTable();
-      playLabSoundCue('log');
-    }
-
-    function clearVlabObservationLog() {
-      vlabLoggedReadings = [];
-      renderVlabObservationTable();
-    }
-
-    function renderVlabObservationTable() {
-      const wrap = document.getElementById('vlabObservationTableWrap');
-      if (!wrap) return;
-      if (!vlabLoggedReadings.length) {
-        wrap.innerHTML = '<div style="color:#92400e;">Adjust apparatus controls and click <b>➕ Log Reading</b> to record trials.</div>';
-        return;
+    const VLAB_META = {
+      photosynthesis: {
+        aim: 'Study net photosynthetic CO2 assimilation and O2 evolution across varying light intensity (PPFD) and ambient CO2 concentration.',
+        steps: [
+          'Set ambient CO2 (ppm) and prepare leaf/chloroplast assay buffer under controlled temperature.',
+          'Run the simulation to observe photon flux, chloroplast activity, and rising O2 bubbles across PPFD levels.',
+          'Inspect the light-response curve, compensation point, and light saturation behavior in the output table and chart.'
+        ]
+      },
+      osmosis_plasmolysis: {
+        aim: 'Observe osmotic water movement and protoplast contraction (plasmolysis) across a sucrose molarity gradient.',
+        steps: [
+          'Select sucrose molarity (M) and bath temperature (°C) for epidermal tissue.',
+          'Run the experiment and watch the cell wall stay rigid while the protoplast and vacuole respond osmotically.',
+          'Review calculated solute potential (Ψs), plasmolysis percentage, and the gradient curve.'
+        ]
+      },
+      mitosis_karyotype: {
+        aim: 'Determine Mitotic Index (%) and mitotic phase distribution from scored meristematic cells.',
+        steps: [
+          'Enter total scored cells, dividing cells observed, and diploid chromosome number (2n).',
+          'Run the simulation to view spindle poleward chromatid separation and stage breakdown.',
+          'Check the computed Mitotic Index (%) and phase distribution chart.'
+        ]
+      },
+      chromosome_aberrations: {
+        aim: 'Quantify chromosomal/chromatid aberrations (bridges, laggards, fragments, micronuclei) in dividing cells.',
+        steps: [
+          'Input total dividing cells scored and counts of bridges, laggards, fragments, and micronuclei.',
+          'Run the simulation to inspect anaphase bridge and lagging fragment behavior.',
+          'Examine the aberration frequency (%) and breakdown chart.'
+        ]
+      },
+      spectrophotometry_extraction: {
+        aim: 'Estimate Chlorophyll a, Chlorophyll b, and Total Chlorophyll (mg/g FW) using Arnon spectrophotometric equations.',
+        steps: [
+          'Enter fresh leaf tissue mass (g), extract volume (mL), and absorbance readings at 663 nm and 645 nm.',
+          'Run the assay to observe monochromatic light attenuation through the sample cuvette.',
+          'Read computed Chl a, Chl b, and Total Chlorophyll values in the table and bar chart.'
+        ]
+      },
+      enzyme_kinetics: {
+        aim: 'Analyze Michaelis-Menten enzyme velocity (v) across substrate concentrations [S] given Vmax, Km, and activity factor.',
+        steps: [
+          'Set Vmax, Michaelis constant Km, and enzyme activity factor.',
+          'Run the simulation to observe substrate binding to the active site and product turnover.',
+          'Inspect the hyperbolic velocity curve and kinetic parameters.'
+        ]
+      },
+      transpiration_potometer: {
+        aim: 'Evaluate transpiration rate across temperature levels under specified relative humidity and airflow conditions.',
+        steps: [
+          'Set relative humidity (%), airflow index, and temperature (°C).',
+          'Run the potometer simulation to observe capillary meniscus/bubble displacement toward the shoot.',
+          'Review transpiration rate values and temperature trend graph.'
+        ]
+      },
+      pollen_germination: {
+        aim: 'Assess in vitro pollen germination across sucrose concentrations with boric acid supplementation.',
+        steps: [
+          'Specify optimal sucrose percentage and boric acid concentration (ppm).',
+          'Run the experiment to view pollen grain activation and pollen tube elongation.',
+          'Compare germination percentages across sucrose levels in the chart and table.'
+        ]
+      },
+      karyotype_idiogram: {
+        aim: 'Perform karyotype morphometry (arm ratio, centromeric index, TF%, A1/A2, Stebbins class) and draw a scaled idiogram.',
+        steps: [
+          'Enter short arm (s) and long arm (l) measurements, optional SAT chromosome numbers, and unit.',
+          'Run the analysis to view centromere-aligned idiogram scaling and morphometric calculations.',
+          'Inspect the SVG idiogram, chromosome table, and asymmetry indices.'
+        ]
+      },
+      soxhlet_extraction: {
+        aim: 'Evaluate continuous Soxhlet solvent reflux extraction yield across siphon cycles.',
+        steps: [
+          'Enter plant sample mass (g), dried extract mass (g), siphon cycles, and solvent.',
+          'Run the extraction to observe condenser drip, thimble leaching, and extract enrichment.',
+          'Check gravimetric yield (% w/w) and cumulative cycle progression.'
+        ]
+      },
+      clevenger_extraction: {
+        aim: 'Determine essential oil yield (% v/w and % w/w) by Clevenger-type hydrodistillation.',
+        steps: [
+          'Enter plant mass (g), collected oil volume (mL), oil density (g/mL), and distillation duration.',
+          'Run the distillation to observe vapor condensation and oil accumulation in the graduated trap.',
+          'Review essential oil recovery curve and yield percentages.'
+        ]
+      },
+      steam_distillation: {
+        aim: 'Quantify volatile essential oil recovery per kg biomass during steam distillation.',
+        steps: [
+          'Enter biomass charged (kg), recovered oil volume (mL), and steam pressure (bar).',
+          'Run the simulation to observe steam vapor transport and fraction recovery.',
+          'Examine specific recovery (mL/kg) and stage-wise oil distribution.'
+        ]
+      },
+      cold_press_extraction: {
+        aim: 'Assess mechanical cold-press oil recovery (% w/w) and press cake mass balance.',
+        steps: [
+          'Enter starting seed/peel mass (g), pressed oil mass (g), and pressing temperature (°C).',
+          'Run the press simulation to observe platen compression and oil expulsion.',
+          'Check recovery percentage and residual cake mass.'
+        ]
+      },
+      chromatography_rf: {
+        aim: 'Calculate chromatographic retardation factor (Rf) for separated phytoconstituent bands/spots.',
+        steps: [
+          'Enter solvent front distance (cm) and solute migration distances with spot labels.',
+          'Run the separation to observe mobile phase ascent and differential spot migration.',
+          'Review computed Rf values and comparison chart.'
+        ]
+      },
+      centrifugation_rcf: {
+        aim: 'Convert rotor speed (RPM) and radius (cm) into Relative Centrifugal Force (RCF in ×g) and observe pelleting.',
+        steps: [
+          'Enter rotor speed (RPM) and rotor radius r (cm).',
+          'Run the spin simulation to observe rotor rotation and radial pellet sedimentation.',
+          'Inspect calculated RCF (×g) and the RPM vs. RCF curve.'
+        ]
+      },
+      electrophoresis_mobility: {
+        aim: 'Calculate electric field strength, migration velocity, and apparent electrophoretic mobility.',
+        steps: [
+          'Set applied voltage (V), gel/span length (cm), and run time (min).',
+          'Run the electrophoresis chamber to watch bands migrate from cathode (-) to anode (+).',
+          'Review velocity, mobility, and band migration distances.'
+        ]
+      },
+      colorimetry_beer_lambert: {
+        aim: 'Apply the Beer–Lambert law (A = ε·l·c) to determine analyte concentration from absorbance.',
+        steps: [
+          'Enter absorptivity/slope (ε), cuvette path length l (cm), and sample absorbance (A).',
+          'Run the colorimeter simulation to observe beam attenuation through the cuvette.',
+          'Check estimated concentration and the standard calibration curve.'
+        ]
+      },
+      pharmacognosy_raw_drug_id: {
+        aim: 'Authenticate crude herbal raw drugs using morphological, powder, quantitative microscopic, and chemical evidence.',
+        steps: [
+          'Enter raw drug name, morphological traits, powder microscopy features, quantitative counts, and chemical tests.',
+          'Run the authentication check to view cellular microscopy and evidence completeness.',
+          'Review Stomatal Index, vein-islet/termination metrics, and authentication summary.'
+        ]
+      },
+      pharmacognosy_quality_control: {
+        aim: 'Evaluate crude drug purity against pharmacopoeial limits for FOM, LOD, total ash, acid-insoluble ash, and extractives.',
+        steps: [
+          'Enter observed percentages and pharmacopoeial limits for FOM, LOD, Total Ash, and Acid-Insoluble Ash, plus extractive values.',
+          'Run the QC evaluation to inspect parameter compliance and assay progress.',
+          'Review pass/limit status and purity interpretation.'
+        ]
+      },
+      perfume_formulation_spray: {
+        aim: 'Formulate a botanical spray perfume balancing top, middle, and base notes with fixative and dilution solvent.',
+        steps: [
+          'Enter volumes (mL) and names for top note, middle note, base note, fixative, and dilution solvent.',
+          'Run the formulation to observe spray atomization and note dispersion.',
+          'Check total batch volume, concentrate strength (%), note percentages, and classification.'
+        ]
+      },
+      page_sds_gel: {
+        aim: 'Estimate protein molecular weight (kDa) from relative mobility (Rf) against a standard ladder in vertical PAGE.',
+        steps: [
+          'Set resolving gel percentage (% acrylamide), voltage (V), dye front distance (cm), and sample band distance (cm).',
+          'Run the vertical PAGE tank to watch ladder bands, sample band, and tracking dye migrate.',
+          'Inspect computed Rf, estimated MW (kDa), and the MW vs. Rf calibration curve.'
+        ]
       }
-      wrap.innerHTML = `
-        <table style="width:100%; border-collapse:collapse; font-size:0.72rem; background:#fff;">
-          <thead>
-            <tr style="background:#fef3c7; color:#78350f;">
-              <th style="border:1px solid #fcd34d; padding:4px;">#</th>
-              <th style="border:1px solid #fcd34d; padding:4px;">Stage</th>
-              <th style="border:1px solid #fcd34d; padding:4px;">Recorded Reading</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${vlabLoggedReadings.map(r => `
-              <tr>
-                <td style="border:1px solid #fde68a; padding:4px; text-align:center;">${r.trial}</td>
-                <td style="border:1px solid #fde68a; padding:4px; text-align:center;">${r.stage}</td>
-                <td style="border:1px solid #fde68a; padding:4px; font-weight:600;">${r.reading}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
-    }
+    };
 
     function switchVlabSubtab(subtab) {
-      ['sim', 'aim', 'proc', 'viva'].forEach(k => {
+      ['sim', 'aim', 'proc'].forEach(k => {
         const panel = document.getElementById('vlabSubpanel-' + k);
         const btn = document.getElementById('vlabSubtab-' + k);
         if (panel) panel.style.display = (k === subtab) ? 'block' : 'none';
         if (btn) {
           btn.style.background = (k === subtab) ? '#2563eb' : 'rgba(255,255,255,0.12)';
-          btn.style.borderColor = (k === subtab) ? '#93c5fd' : 'rgba(255,255,255,0.25)';
+          btn.style.borderColor = (k === subtab) ? '#60a5fa' : 'rgba(255,255,255,0.22)';
         }
       });
     }
@@ -3626,6 +3180,7 @@
       const target = document.getElementById('vlabWorkbenchInputs');
       const srcBox = document.getElementById('vlabDynamicParams');
       if (!target || !srcBox) return;
+      // Mirror the active experiment's controls into the workbench strip so users can tweak & re-run directly
       const items = Array.from(srcBox.children);
       let htmlOut = '';
       for (let i = 0; i < items.length; i++) {
@@ -3633,7 +3188,7 @@
         if (el.tagName === 'LABEL') {
           const nextEl = items[i + 1];
           if (nextEl && (nextEl.tagName === 'INPUT' || nextEl.tagName === 'TEXTAREA')) {
-            const valAttr = nextEl.value;
+            const valAttr = nextEl.tagName === 'TEXTAREA' ? nextEl.value : nextEl.value;
             const inputHtml = nextEl.tagName === 'TEXTAREA'
               ? `<textarea data-mirror-id="${nextEl.id}" class="form-input" style="min-height:46px; font-size:0.78rem; padding:5px 8px;" oninput="syncMirroredInput(this)">${valAttr}</textarea>`
               : `<input type="${nextEl.type || 'text'}" ${nextEl.step ? `step="${nextEl.step}"` : ''} data-mirror-id="${nextEl.id}" value="${valAttr.replace(/"/g, '&quot;')}" class="form-input" style="font-size:0.78rem; padding:5px 8px;" oninput="syncMirroredInput(this)">`;
@@ -3650,73 +3205,23 @@
       if (!origId) return;
       const orig = document.getElementById(origId);
       if (orig) orig.value = mirroredEl.value;
-      // Live update the apparatus readout and canvas immediately as parameters change!
-      drawVlabGraphicFrame(vlabAnimProgress);
     }
 
     function populateVlabAimAndProcedure(expMode, title) {
       const meta = VLAB_META[expMode] || {
-        aim: 'Perform interactive laboratory simulation, record observations, and analyze quantitative curves.',
+        aim: 'Perform interactive simulation, observe quantitative outputs, and review scientific interpretation.',
         steps: [
-          'Configure reagents and instrument parameters on the lab bench.',
-          'Run the live simulation and log multiple readings across stages.',
-          'Generate the full laboratory report and calibration curve.'
-        ],
-        viva: []
+          'Configure experimental parameters in the workbench.',
+          'Run the simulation and observe the live apparatus animation.',
+          'Review computed readings, chart, and lab notes.'
+        ]
       };
       const hEl = document.getElementById('vlabTheoryHeading');
       const bEl = document.getElementById('vlabTheoryBody');
       const pEl = document.getElementById('vlabProcList');
-      const vEl = document.getElementById('vlabVivaContainer');
-      if (hEl) hEl.textContent = (title || 'Experiment') + ' — Aim & Scientific Principle';
+      if (hEl) hEl.textContent = (title || 'Experiment') + ' — Aim & Principle';
       if (bEl) bEl.textContent = meta.aim;
       if (pEl) pEl.innerHTML = meta.steps.map(s => `<li style="margin-bottom:6px;">${s}</li>`).join('');
-      if (vEl) {
-        const qs = meta.viva || [];
-        vEl.innerHTML = qs.length
-          ? qs.map((item, qi) => `
-              <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:10px;">
-                <div style="font-weight:700; margin-bottom:6px;">Q${qi + 1}. ${item.q}</div>
-                ${item.opts.map((opt, oi) => `
-                  <label style="display:block; margin-bottom:4px; cursor:pointer;">
-                    <input type="radio" name="vlab_viva_${qi}" onclick="checkVlabViva(${qi}, ${oi}, ${item.ans})"> ${opt}
-                  </label>
-                `).join('')}
-                <div id="vlab_viva_fb_${qi}" style="font-size:0.8rem; font-weight:600; margin-top:4px;"></div>
-              </div>
-            `).join('')
-          : '<div style="color:#64748b;">Select any experiment to view self-evaluation viva questions.</div>';
-      }
-    }
-
-    function checkVlabViva(qIdx, chosenIdx, correctIdx) {
-      const fb = document.getElementById('vlab_viva_fb_' + qIdx);
-      if (!fb) return;
-      if (chosenIdx === correctIdx) {
-        fb.style.color = '#166534';
-        fb.textContent = '✓ Correct! Well done.';
-      } else {
-        fb.style.color = '#b91c1c';
-        fb.textContent = '✕ Try again — review the Aim & Theory tab.';
-      }
-    }
-
-    function activateVlabBenchImmediately() {
-      const wrap = document.getElementById('vlabGraphicPlayerWrap');
-      const titleEl = document.getElementById('vlabGraphicTitle');
-      const sel = document.getElementById('vlabExpType');
-      if (!wrap || !sel) return;
-      vlabActiveExpMode = sel.value;
-      const label = sel.options[sel.selectedIndex].text;
-      if (titleEl) titleEl.textContent = '🧪 ' + label;
-      wrap.style.display = 'block';
-      switchVlabSubtab('sim');
-      syncVlabWorkbenchInputs(vlabActiveExpMode);
-      populateVlabAimAndProcedure(vlabActiveExpMode, label);
-      setVlabProtocolStage(2);
-      vlabAnimProgress = 15;
-      drawVlabGraphicFrame(15);
-      startVlabGraphicLoop();
     }
 
     function renderVlabGraphicPlayer(title, chartData) {
@@ -3737,7 +3242,15 @@
       switchVlabSubtab('sim');
       syncVlabWorkbenchInputs(vlabActiveExpMode);
       populateVlabAimAndProcedure(vlabActiveExpMode, title);
-      setVlabProtocolStage(3);
+
+      // Highlight Step 2 & Step 3 badges once run completes
+      const b1 = document.getElementById('vlabStep1Badge');
+      const b2 = document.getElementById('vlabStep2Badge');
+      const b3 = document.getElementById('vlabStep3Badge');
+      if (b1) { b1.style.background = '#dcfce7'; b1.style.color = '#166534'; }
+      if (b2) { b2.style.background = '#dbeafe'; b2.style.color = '#1e3a8a'; }
+      if (b3) { b3.style.background = '#f3e8ff'; b3.style.color = '#6b21a8'; }
+
       vlabAnimProgress = 0;
       drawVlabGraphicFrame(0);
       startVlabGraphicLoop();
