@@ -798,6 +798,7 @@
               <option value="pharmacognosy_raw_drug_id">Pharmacognosy — Raw Drug ID (Morph/Powder/Micro/Chem)</option>
               <option value="pharmacognosy_quality_control">Pharmacognosy — Quality Control & Purity Standards</option>
               <option value="perfume_formulation_spray">Perfumery — Essential Oil Spray Formulation</option>
+              <option value="page_sds_gel">Biophysics — Polyacrylamide Gel Electrophoresis (PAGE)</option>
             </select>
             <div id="vlabDynamicParams" style="margin-top:8px;"></div>
             <label class="form-label">Observation / Lab Focus (Optional)</label>
@@ -816,17 +817,62 @@
               <button class="btn btn-primary" onclick="exportResearchToDoc()">📄 Save to Google Doc</button>
             </div>
           </div>
-                    <div id="vlabGraphicPlayerWrap" style="display:none; margin-bottom:16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-              <strong id="vlabGraphicTitle" style="font-size:0.9rem; color:var(--primary);">🎬 Animated Virtual Lab Graphic</strong>
-              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                <button class="btn btn-primary" style="padding:4px 10px; font-size:0.76rem;" id="vlabPlayPauseBtn" onclick="toggleVlabGraphicPlayback()">⏸ Pause</button>
-                <button class="btn btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="restartVlabGraphic()">↺ Restart</button>
-                <span id="vlabGraphicFrameLabel" style="font-size:0.76rem; color:var(--muted);">t = 0s</span>
+                    <div id="vlabGraphicPlayerWrap" style="display:none; margin-bottom:16px; background:#ffffff; color:#0f172a; border:1px solid #cbd5e1; border-radius:12px; overflow:hidden; box-shadow:0 4px 14px rgba(15,23,42,0.08);">
+            <!-- Virtual Labs Style Header & Sub-Tabs -->
+            <div style="background:linear-gradient(90deg, #0f2942 0%, #14362a 100%); color:#ffffff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.06em; color:#93c5fd;">Virtual Labs Interactive Workbench</div>
+                <strong id="vlabGraphicTitle" style="font-size:0.95rem; color:#ffffff;">🧪 Virtual Lab Simulation</strong>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="vlabSubtab-sim" style="padding:5px 11px; font-size:0.76rem; background:#2563eb; border:1px solid #60a5fa;" onclick="switchVlabSubtab('sim')">🧪 Simulation</button>
+                <button type="button" class="btn btn-dark" id="vlabSubtab-aim" style="padding:5px 11px; font-size:0.76rem;" onclick="switchVlabSubtab('aim')">🎯 Aim & Theory</button>
+                <button type="button" class="btn btn-dark" id="vlabSubtab-proc" style="padding:5px 11px; font-size:0.76rem;" onclick="switchVlabSubtab('proc')">📋 Procedure</button>
               </div>
             </div>
-            <canvas id="vlabGraphicCanvas" width="760" height="230" style="width:100%; max-width:100%; height:230px; display:block; border-radius:8px; border:1px solid #cbd5e1; background:#0f172a;"></canvas>
-            <input type="range" id="vlabGraphicScrubber" min="0" max="100" value="0" style="width:100%; margin-top:8px; cursor:pointer;" oninput="scrubVlabGraphic(this.value)">
+
+            <!-- Sub-Tab 1: Interactive Simulation Workbench -->
+            <div id="vlabSubpanel-sim" style="padding:12px 14px;">
+              <!-- Step Tracker Bar (Virtual Labs style) -->
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:0.76rem;">
+                <span id="vlabStep1Badge" style="padding:4px 10px; border-radius:999px; background:#dbeafe; color:#1e3a8a; font-weight:600;">1. Apparatus & Parameters</span>
+                <span id="vlabStep2Badge" style="padding:4px 10px; border-radius:999px; background:#e2e8f0; color:#334155; font-weight:600;">2. Live Run & Observation</span>
+                <span id="vlabStep3Badge" style="padding:4px 10px; border-radius:999px; background:#e2e8f0; color:#334155; font-weight:600;">3. Computed Readings & Curve</span>
+              </div>
+
+              <!-- Quick Lab Controls & Parameter Strip -->
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:9px; padding:10px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <span style="font-size:0.8rem; font-weight:700; color:#1e293b;">🎛️ Experiment Controls</span>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn btn-primary" style="padding:5px 11px; font-size:0.76rem;" onclick="runVirtualLabNow()">▶ Run / Recalculate</button>
+                    <button type="button" class="btn btn-accent" style="padding:5px 10px; font-size:0.76rem;" id="vlabPlayPauseBtn" onclick="toggleVlabGraphicPlayback()">⏸ Pause</button>
+                    <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:0.76rem; color:#0f172a; background:#fff;" onclick="restartVlabGraphic()">↺ Reset Run</button>
+                    <span id="vlabGraphicFrameLabel" style="font-size:0.76rem; font-weight:600; color:#334155; padding:0 4px;">Stage: 0%</span>
+                  </div>
+                </div>
+                <div id="vlabWorkbenchInputs" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px;"></div>
+              </div>
+
+              <!-- Animated Apparatus Canvas & Timeline Scrubber -->
+              <canvas id="vlabGraphicCanvas" width="760" height="236" style="width:100%; max-width:100%; height:236px; display:block; border-radius:8px; border:1px solid #cbd5e1; background:#0b1320;"></canvas>
+              <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+                <span style="font-size:0.74rem; color:#475569; font-weight:600;">Timeline:</span>
+                <input type="range" id="vlabGraphicScrubber" min="0" max="100" value="0" style="flex:1; cursor:pointer;" oninput="scrubVlabGraphic(this.value)">
+              </div>
+            </div>
+
+            <!-- Sub-Tab 2: Aim & Theory -->
+            <div id="vlabSubpanel-aim" style="display:none; padding:14px; font-size:0.88rem; line-height:1.65; color:#1e293b;">
+              <h4 id="vlabTheoryHeading" style="margin:0 0 8px; color:#0f2942;">Experiment Aim & Principle</h4>
+              <p id="vlabTheoryBody" style="margin:0;"></p>
+            </div>
+
+            <!-- Sub-Tab 3: Step-by-Step Procedure -->
+            <div id="vlabSubpanel-proc" style="display:none; padding:14px; font-size:0.88rem; line-height:1.65; color:#1e293b;">
+              <h4 style="margin:0 0 8px; color:#0f2942;">Standard Lab Procedure</h4>
+              <ol id="vlabProcList" style="margin:0; padding-left:20px;"></ol>
+            </div>
           </div>
           <div id="idiogramWrap" style="display:none; margin-bottom:16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; overflow-x:auto;"></div>
           <div id="researchChartWrap" style="display:none; height:280px; margin-bottom:16px;">
@@ -2414,6 +2460,12 @@
           '<label class="form-label">Base Note Oil & Volume (mL)</label><input type="text" id="vlab_baseOil" class="form-input" value="Sandalwood / Vetiver"><input type="number" step="0.1" id="vlab_baseMl" class="form-input" value="1.0">' +
           '<label class="form-label">Fixative Name & Volume (mL)</label><input type="text" id="vlab_fixativeName" class="form-input" value="Benzoin Resinoid / Ambroxan"><input type="number" step="0.1" id="vlab_fixativeMl" class="form-input" value="0.5">' +
           '<label class="form-label">Dilution Solvent & Volume (mL)</label><input type="text" id="vlab_solventName" class="form-input" value="Perfumer Ethanol (96%)"><input type="number" step="0.5" id="vlab_solventMl" class="form-input" value="25.0">';
+      } else if (exp === 'page_sds_gel') {
+        box.innerHTML =
+          '<label class="form-label">Resolving Gel Concentration (% Acrylamide)</label><input type="number" step="1" id="vlab_gelPct" class="form-input" value="12">' +
+          '<label class="form-label">Constant Voltage (V)</label><input type="number" step="10" id="vlab_voltageV" class="form-input" value="120">' +
+          '<label class="form-label">Dye Front Distance (cm)</label><input type="number" step="0.1" id="vlab_dyeFrontCm" class="form-input" value="7.5">' +
+          '<label class="form-label">Unknown Sample Band Distance (cm)</label><input type="number" step="0.1" id="vlab_sampleDistCm" class="form-input" value="3.6">';
       } else {
         box.innerHTML = '<label class="form-label">Ambient CO2 (ppm)</label><input type="number" id="vlab_co2Ppm" class="form-input" value="400">';
       }
@@ -2436,7 +2488,7 @@
       } catch (err) { alert(err.message); } finally { setLoading(false); }
     }
 
-    window.addEventListener('DOMContentLoaded', () => { renderVlabControls(); });
+    window.addEventListener('DOMContentLoaded', () => { renderVlabControls(); const s = document.getElementById('vlabExpType'); if (s) s.addEventListener('change', () => { syncVlabWorkbenchInputs(s.value); populateVlabAimAndProcedure(s.value, s.options[s.selectedIndex].text); }); });
 
     async function runYouTubeSummary() {
       const videoUrlOrQuery = document.getElementById('ytUrlInput').value.trim();
@@ -2857,6 +2909,50 @@
         ctx.fillStyle = '#e2e8f0'; ctx.font = '12px sans-serif';
         ctx.fillText('Top (gold) • Middle (pink) • Base & Fixative (emerald) mist', 24, 212);
 
+      } else if (vlabActiveExpMode === 'page_sds_gel') {
+        const pInfo = (vlabActiveChartData && vlabActiveChartData.pageData) ? vlabActiveChartData.pageData : { gelPct: 12, voltageV: 120, rfVal: 0.48, estMwKda: 45 };
+        drawLabBackdrop(ctx, w, h, 'Vertical PAGE Tank — Stacking/Resolving Gel (' + pInfo.gelPct + '%), MW Ladder & Sample Band (~' + pInfo.estMwKda + ' kDa)');
+
+        const tankX = 230, tankY = 38, tankW = 300, tankH = 166;
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(tankX, tankY, tankW, tankH);
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.fillRect(tankX + 16, tankY + 12, tankW - 32, 26);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fillRect(tankX + 16, tankY + 38, tankW - 32, tankH - 52);
+
+        [290, 355, 420, 485].forEach(lx => {
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(lx, tankY + 12); ctx.lineTo(lx, tankY + tankH - 14); ctx.stroke();
+        });
+
+        const ladderRfs = [0.16, 0.30, 0.46, 0.58, 0.72, 0.84, 0.94];
+        const maxTravel = tankH - 56;
+        ladderRfs.forEach(rf => {
+          const by = tankY + 40 + p * maxTravel * rf;
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(276, by, 28, 3);
+        });
+
+        const sampleY = tankY + 40 + p * maxTravel * (pInfo.rfVal || 0.48);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(341, sampleY, 28, 4);
+
+        const dyeY = tankY + 40 + p * maxTravel;
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(tankX + 20, dyeY, tankW - 40, 3);
+
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '11px sans-serif';
+        ctx.fillText('Lane 1: MW Marker', 70, 82);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillText('Lane 2: Sample (~' + pInfo.estMwKda + ' kDa)', 70, 104);
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillText('Blue: Dye Front', 70, 126);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('Run: ' + Math.round(p * 100) + '%', 550, 120);
+
       } else {
         drawLabBackdrop(ctx, w, h, 'Virtual Lab Simulation Progression');
         ctx.fillStyle = '#334155'; ctx.fillRect(60, 110, 640, 14);
@@ -2897,6 +2993,237 @@
       drawVlabGraphicFrame(vlabAnimProgress);
     }
 
+    const VLAB_META = {
+      photosynthesis: {
+        aim: 'Study net photosynthetic CO2 assimilation and O2 evolution across varying light intensity (PPFD) and ambient CO2 concentration.',
+        steps: [
+          'Set ambient CO2 (ppm) and prepare leaf/chloroplast assay buffer under controlled temperature.',
+          'Run the simulation to observe photon flux, chloroplast activity, and rising O2 bubbles across PPFD levels.',
+          'Inspect the light-response curve, compensation point, and light saturation behavior in the output table and chart.'
+        ]
+      },
+      osmosis_plasmolysis: {
+        aim: 'Observe osmotic water movement and protoplast contraction (plasmolysis) across a sucrose molarity gradient.',
+        steps: [
+          'Select sucrose molarity (M) and bath temperature (°C) for epidermal tissue.',
+          'Run the experiment and watch the cell wall stay rigid while the protoplast and vacuole respond osmotically.',
+          'Review calculated solute potential (Ψs), plasmolysis percentage, and the gradient curve.'
+        ]
+      },
+      mitosis_karyotype: {
+        aim: 'Determine Mitotic Index (%) and mitotic phase distribution from scored meristematic cells.',
+        steps: [
+          'Enter total scored cells, dividing cells observed, and diploid chromosome number (2n).',
+          'Run the simulation to view spindle poleward chromatid separation and stage breakdown.',
+          'Check the computed Mitotic Index (%) and phase distribution chart.'
+        ]
+      },
+      chromosome_aberrations: {
+        aim: 'Quantify chromosomal/chromatid aberrations (bridges, laggards, fragments, micronuclei) in dividing cells.',
+        steps: [
+          'Input total dividing cells scored and counts of bridges, laggards, fragments, and micronuclei.',
+          'Run the simulation to inspect anaphase bridge and lagging fragment behavior.',
+          'Examine the aberration frequency (%) and breakdown chart.'
+        ]
+      },
+      spectrophotometry_extraction: {
+        aim: 'Estimate Chlorophyll a, Chlorophyll b, and Total Chlorophyll (mg/g FW) using Arnon spectrophotometric equations.',
+        steps: [
+          'Enter fresh leaf tissue mass (g), extract volume (mL), and absorbance readings at 663 nm and 645 nm.',
+          'Run the assay to observe monochromatic light attenuation through the sample cuvette.',
+          'Read computed Chl a, Chl b, and Total Chlorophyll values in the table and bar chart.'
+        ]
+      },
+      enzyme_kinetics: {
+        aim: 'Analyze Michaelis-Menten enzyme velocity (v) across substrate concentrations [S] given Vmax, Km, and activity factor.',
+        steps: [
+          'Set Vmax, Michaelis constant Km, and enzyme activity factor.',
+          'Run the simulation to observe substrate binding to the active site and product turnover.',
+          'Inspect the hyperbolic velocity curve and kinetic parameters.'
+        ]
+      },
+      transpiration_potometer: {
+        aim: 'Evaluate transpiration rate across temperature levels under specified relative humidity and airflow conditions.',
+        steps: [
+          'Set relative humidity (%), airflow index, and temperature (°C).',
+          'Run the potometer simulation to observe capillary meniscus/bubble displacement toward the shoot.',
+          'Review transpiration rate values and temperature trend graph.'
+        ]
+      },
+      pollen_germination: {
+        aim: 'Assess in vitro pollen germination across sucrose concentrations with boric acid supplementation.',
+        steps: [
+          'Specify optimal sucrose percentage and boric acid concentration (ppm).',
+          'Run the experiment to view pollen grain activation and pollen tube elongation.',
+          'Compare germination percentages across sucrose levels in the chart and table.'
+        ]
+      },
+      karyotype_idiogram: {
+        aim: 'Perform karyotype morphometry (arm ratio, centromeric index, TF%, A1/A2, Stebbins class) and draw a scaled idiogram.',
+        steps: [
+          'Enter short arm (s) and long arm (l) measurements, optional SAT chromosome numbers, and unit.',
+          'Run the analysis to view centromere-aligned idiogram scaling and morphometric calculations.',
+          'Inspect the SVG idiogram, chromosome table, and asymmetry indices.'
+        ]
+      },
+      soxhlet_extraction: {
+        aim: 'Evaluate continuous Soxhlet solvent reflux extraction yield across siphon cycles.',
+        steps: [
+          'Enter plant sample mass (g), dried extract mass (g), siphon cycles, and solvent.',
+          'Run the extraction to observe condenser drip, thimble leaching, and extract enrichment.',
+          'Check gravimetric yield (% w/w) and cumulative cycle progression.'
+        ]
+      },
+      clevenger_extraction: {
+        aim: 'Determine essential oil yield (% v/w and % w/w) by Clevenger-type hydrodistillation.',
+        steps: [
+          'Enter plant mass (g), collected oil volume (mL), oil density (g/mL), and distillation duration.',
+          'Run the distillation to observe vapor condensation and oil accumulation in the graduated trap.',
+          'Review essential oil recovery curve and yield percentages.'
+        ]
+      },
+      steam_distillation: {
+        aim: 'Quantify volatile essential oil recovery per kg biomass during steam distillation.',
+        steps: [
+          'Enter biomass charged (kg), recovered oil volume (mL), and steam pressure (bar).',
+          'Run the simulation to observe steam vapor transport and fraction recovery.',
+          'Examine specific recovery (mL/kg) and stage-wise oil distribution.'
+        ]
+      },
+      cold_press_extraction: {
+        aim: 'Assess mechanical cold-press oil recovery (% w/w) and press cake mass balance.',
+        steps: [
+          'Enter starting seed/peel mass (g), pressed oil mass (g), and pressing temperature (°C).',
+          'Run the press simulation to observe platen compression and oil expulsion.',
+          'Check recovery percentage and residual cake mass.'
+        ]
+      },
+      chromatography_rf: {
+        aim: 'Calculate chromatographic retardation factor (Rf) for separated phytoconstituent bands/spots.',
+        steps: [
+          'Enter solvent front distance (cm) and solute migration distances with spot labels.',
+          'Run the separation to observe mobile phase ascent and differential spot migration.',
+          'Review computed Rf values and comparison chart.'
+        ]
+      },
+      centrifugation_rcf: {
+        aim: 'Convert rotor speed (RPM) and radius (cm) into Relative Centrifugal Force (RCF in ×g) and observe pelleting.',
+        steps: [
+          'Enter rotor speed (RPM) and rotor radius r (cm).',
+          'Run the spin simulation to observe rotor rotation and radial pellet sedimentation.',
+          'Inspect calculated RCF (×g) and the RPM vs. RCF curve.'
+        ]
+      },
+      electrophoresis_mobility: {
+        aim: 'Calculate electric field strength, migration velocity, and apparent electrophoretic mobility.',
+        steps: [
+          'Set applied voltage (V), gel/span length (cm), and run time (min).',
+          'Run the electrophoresis chamber to watch bands migrate from cathode (-) to anode (+).',
+          'Review velocity, mobility, and band migration distances.'
+        ]
+      },
+      colorimetry_beer_lambert: {
+        aim: 'Apply the Beer–Lambert law (A = ε·l·c) to determine analyte concentration from absorbance.',
+        steps: [
+          'Enter absorptivity/slope (ε), cuvette path length l (cm), and sample absorbance (A).',
+          'Run the colorimeter simulation to observe beam attenuation through the cuvette.',
+          'Check estimated concentration and the standard calibration curve.'
+        ]
+      },
+      pharmacognosy_raw_drug_id: {
+        aim: 'Authenticate crude herbal raw drugs using morphological, powder, quantitative microscopic, and chemical evidence.',
+        steps: [
+          'Enter raw drug name, morphological traits, powder microscopy features, quantitative counts, and chemical tests.',
+          'Run the authentication check to view cellular microscopy and evidence completeness.',
+          'Review Stomatal Index, vein-islet/termination metrics, and authentication summary.'
+        ]
+      },
+      pharmacognosy_quality_control: {
+        aim: 'Evaluate crude drug purity against pharmacopoeial limits for FOM, LOD, total ash, acid-insoluble ash, and extractives.',
+        steps: [
+          'Enter observed percentages and pharmacopoeial limits for FOM, LOD, Total Ash, and Acid-Insoluble Ash, plus extractive values.',
+          'Run the QC evaluation to inspect parameter compliance and assay progress.',
+          'Review pass/limit status and purity interpretation.'
+        ]
+      },
+      perfume_formulation_spray: {
+        aim: 'Formulate a botanical spray perfume balancing top, middle, and base notes with fixative and dilution solvent.',
+        steps: [
+          'Enter volumes (mL) and names for top note, middle note, base note, fixative, and dilution solvent.',
+          'Run the formulation to observe spray atomization and note dispersion.',
+          'Check total batch volume, concentrate strength (%), note percentages, and classification.'
+        ]
+      },
+      page_sds_gel: {
+        aim: 'Estimate protein molecular weight (kDa) from relative mobility (Rf) against a standard ladder in vertical PAGE.',
+        steps: [
+          'Set resolving gel percentage (% acrylamide), voltage (V), dye front distance (cm), and sample band distance (cm).',
+          'Run the vertical PAGE tank to watch ladder bands, sample band, and tracking dye migrate.',
+          'Inspect computed Rf, estimated MW (kDa), and the MW vs. Rf calibration curve.'
+        ]
+      }
+    };
+
+    function switchVlabSubtab(subtab) {
+      ['sim', 'aim', 'proc'].forEach(k => {
+        const panel = document.getElementById('vlabSubpanel-' + k);
+        const btn = document.getElementById('vlabSubtab-' + k);
+        if (panel) panel.style.display = (k === subtab) ? 'block' : 'none';
+        if (btn) {
+          btn.style.background = (k === subtab) ? '#2563eb' : 'rgba(255,255,255,0.12)';
+          btn.style.borderColor = (k === subtab) ? '#60a5fa' : 'rgba(255,255,255,0.22)';
+        }
+      });
+    }
+
+    function syncVlabWorkbenchInputs(expMode) {
+      const target = document.getElementById('vlabWorkbenchInputs');
+      const srcBox = document.getElementById('vlabDynamicParams');
+      if (!target || !srcBox) return;
+      // Mirror the active experiment's controls into the workbench strip so users can tweak & re-run directly
+      const items = Array.from(srcBox.children);
+      let htmlOut = '';
+      for (let i = 0; i < items.length; i++) {
+        const el = items[i];
+        if (el.tagName === 'LABEL') {
+          const nextEl = items[i + 1];
+          if (nextEl && (nextEl.tagName === 'INPUT' || nextEl.tagName === 'TEXTAREA')) {
+            const valAttr = nextEl.tagName === 'TEXTAREA' ? nextEl.value : nextEl.value;
+            const inputHtml = nextEl.tagName === 'TEXTAREA'
+              ? `<textarea data-mirror-id="${nextEl.id}" class="form-input" style="min-height:46px; font-size:0.78rem; padding:5px 8px;" oninput="syncMirroredInput(this)">${valAttr}</textarea>`
+              : `<input type="${nextEl.type || 'text'}" ${nextEl.step ? `step="${nextEl.step}"` : ''} data-mirror-id="${nextEl.id}" value="${valAttr.replace(/"/g, '&quot;')}" class="form-input" style="font-size:0.78rem; padding:5px 8px;" oninput="syncMirroredInput(this)">`;
+            htmlOut += `<div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:7px; padding:6px 8px;"><div style="font-size:0.72rem; font-weight:600; color:#334155; margin-bottom:3px;">${el.textContent}</div>${inputHtml}</div>`;
+            i++;
+          }
+        }
+      }
+      target.innerHTML = htmlOut || '<div style="font-size:0.78rem; color:#64748b;">Ready to run simulation.</div>';
+    }
+
+    function syncMirroredInput(mirroredEl) {
+      const origId = mirroredEl.getAttribute('data-mirror-id');
+      if (!origId) return;
+      const orig = document.getElementById(origId);
+      if (orig) orig.value = mirroredEl.value;
+    }
+
+    function populateVlabAimAndProcedure(expMode, title) {
+      const meta = VLAB_META[expMode] || {
+        aim: 'Perform interactive simulation, observe quantitative outputs, and review scientific interpretation.',
+        steps: [
+          'Configure experimental parameters in the workbench.',
+          'Run the simulation and observe the live apparatus animation.',
+          'Review computed readings, chart, and lab notes.'
+        ]
+      };
+      const hEl = document.getElementById('vlabTheoryHeading');
+      const bEl = document.getElementById('vlabTheoryBody');
+      const pEl = document.getElementById('vlabProcList');
+      if (hEl) hEl.textContent = (title || 'Experiment') + ' — Aim & Principle';
+      if (bEl) bEl.textContent = meta.aim;
+      if (pEl) pEl.innerHTML = meta.steps.map(s => `<li style="margin-bottom:6px;">${s}</li>`).join('');
+    }
+
     function renderVlabGraphicPlayer(title, chartData) {
       const wrap = document.getElementById('vlabGraphicPlayerWrap');
       const titleEl = document.getElementById('vlabGraphicTitle');
@@ -2910,8 +3237,20 @@
       const sel = document.getElementById('vlabExpType');
       vlabActiveExpMode = sel ? sel.value : '';
       vlabActiveChartData = chartData || null;
-      if (titleEl) titleEl.textContent = '🎬 Animated Virtual Lab Graphic — ' + (title || 'Simulation');
+      if (titleEl) titleEl.textContent = '🧪 ' + (title || 'Virtual Lab Simulation');
       wrap.style.display = 'block';
+      switchVlabSubtab('sim');
+      syncVlabWorkbenchInputs(vlabActiveExpMode);
+      populateVlabAimAndProcedure(vlabActiveExpMode, title);
+
+      // Highlight Step 2 & Step 3 badges once run completes
+      const b1 = document.getElementById('vlabStep1Badge');
+      const b2 = document.getElementById('vlabStep2Badge');
+      const b3 = document.getElementById('vlabStep3Badge');
+      if (b1) { b1.style.background = '#dcfce7'; b1.style.color = '#166534'; }
+      if (b2) { b2.style.background = '#dbeafe'; b2.style.color = '#1e3a8a'; }
+      if (b3) { b3.style.background = '#f3e8ff'; b3.style.color = '#6b21a8'; }
+
       vlabAnimProgress = 0;
       drawVlabGraphicFrame(0);
       startVlabGraphicLoop();
