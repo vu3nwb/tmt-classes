@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tmt-ai-agent-v24';
+const CACHE_NAME = 'tmt-ai-agent-v25';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => clients.claim()));
