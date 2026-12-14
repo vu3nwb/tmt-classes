@@ -86,6 +86,7 @@
     .btn-blue { background: #1e3a5f; color: #fff; }
     .btn-whatsapp { background: #166534; color: #fff; }
     .btn-purple { background: #2c3e50; color: #fff; }
+    .btn-qr { background: #1e293b; color: #ffffff; border: 1px solid #0f172a; }
     .btn-danger { background: #ffffff; color: var(--danger); border: 1px solid #fecaca; }
     .btn-danger:hover { background: #fef2f2; }
     .btn-dark {
@@ -701,6 +702,7 @@
             <button class="tab" id="rtab-method" onclick="switchResearchTab('method')">🧪 Method</button>
             <button class="tab" id="rtab-qp" onclick="switchResearchTab('qp')">📄 Q-Paper</button>
             <button class="tab" id="rtab-driveyt" onclick="switchResearchTab('driveyt')">📂 Drive / YT</button>
+            <button class="tab" id="rtab-vlab" onclick="switchResearchTab('vlab')">🔬 Virtual Lab</button>
           </div>
 
           <!-- 1. AI Plant Science Biostatistics -->
@@ -771,6 +773,38 @@
             <input type="text" id="meetQueryInput" class="form-input" placeholder="Meeting title or keyword (leave blank for latest Meet)">
             <button class="btn btn-blue" style="width:100%; justify-content:center;" onclick="runMeetSummaryNow()">📹 Summarize Meet Transcript</button>
           </div>
+          <!-- 7. Interactive Botany & Biophysics Virtual Lab -->
+          <div id="rpanel-vlab" style="display:none;">
+            <strong style="font-size:0.86rem;">🔬 Interactive Virtual Lab Simulator</strong>
+            <label class="form-label">Select Experiment</label>
+            <select id="vlabExpType" class="form-select" onchange="renderVlabControls()">
+              <option value="photosynthesis">Photosynthesis — Light (PPFD) & CO2 Curve</option>
+              <option value="osmosis_plasmolysis">Osmosis & Plasmolysis — Sucrose Gradient</option>
+              <option value="mitosis_karyotype">Cytogenetics — Mitotic Index & Stages</option>
+              <option value="chromosome_aberrations">Cytogenetics — Chromosomal Aberrations</option>
+              <option value="spectrophotometry_extraction">Phytochemistry — Chlorophyll Assay (Arnon)</option>
+              <option value="enzyme_kinetics">Biophysics — Michaelis-Menten Kinetics</option>
+              <option value="transpiration_potometer">Botany Biophysics — Transpiration Rate</option>
+              <option value="pollen_germination">Botany — Pollen Germination Assay</option>
+              <option value="karyotype_idiogram">Cytogenetics — Karyotype & Idiogram Drawer</option>
+              <option value="soxhlet_extraction">Phytochemistry — Soxhlet Extraction</option>
+              <option value="clevenger_extraction">Phytochemistry — Clevenger Hydrodistillation</option>
+              <option value="steam_distillation">Phytochemistry — Steam Distillation</option>
+              <option value="cold_press_extraction">Phytochemistry — Cold Press Extraction</option>
+              <option value="chromatography_rf">Phytochemistry — Chromatography (Rf)</option>
+              <option value="centrifugation_rcf">Biophysics — Centrifugation (RPM to RCF)</option>
+              <option value="electrophoresis_mobility">Biophysics — Gel Electrophoresis</option>
+              <option value="colorimetry_beer_lambert">Phytochemistry — Colorimetry (Beer-Lambert)</option>
+              <option value="pharmacognosy_raw_drug_id">Pharmacognosy — Raw Drug ID (Morph/Powder/Micro/Chem)</option>
+              <option value="pharmacognosy_quality_control">Pharmacognosy — Quality Control & Purity Standards</option>
+              <option value="perfume_formulation_spray">Perfumery — Essential Oil Spray Formulation</option>
+            </select>
+            <div id="vlabDynamicParams" style="margin-top:8px;"></div>
+            <label class="form-label">Observation / Lab Focus (Optional)</label>
+            <input type="text" id="vlabPromptInput" class="form-input" placeholder="e.g., Compare light compensation & saturation points">
+            <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="runVirtualLabNow()">▶ Run Virtual Experiment</button>
+          </div>
+
         </div>
 
         <div class="workspace">
@@ -778,6 +812,7 @@
             <strong id="researchOutputTitle" style="font-size:1.05rem;">🔬 Research & Biostatistics Output</strong>
             <button class="btn btn-primary" onclick="exportResearchToDoc()">📄 Save to Google Doc</button>
           </div>
+          <div id="idiogramWrap" style="display:none; margin-bottom:16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; overflow-x:auto;"></div>
           <div id="researchChartWrap" style="display:none; height:280px; margin-bottom:16px;">
             <canvas id="researchChart"></canvas>
           </div>
@@ -1556,7 +1591,7 @@
 
       const pdfBtns = currentRecord.studentPdfGenerated && currentRecord.studentPdfUrl
         ? `<a class="btn btn-blue" href="${currentRecord.studentPdfUrl}" target="_blank">📄 PDF</a>
-           <button class="btn btn-dark" onclick="openQrModal()">📱 PDF QR</button>
+           <button class="btn btn-qr" onclick="openQrModal()">📱 PDF QR</button>
            <button class="btn btn-whatsapp" onclick="shareToWhatsApp()">📲 WhatsApp</button>`
         : `<button class="btn btn-blue" onclick="generateStudentPdfNow()">📚 Student PDF</button>`;
 
@@ -1759,7 +1794,7 @@
     }
 
     function switchResearchTab(tab) {
-      ['stats', 'refs', 'review', 'method', 'qp', 'driveyt'].forEach(t => {
+      ['stats', 'refs', 'review', 'method', 'qp', 'driveyt', 'vlab'].forEach(t => {
         document.getElementById('rpanel-' + t).style.display = t === tab ? 'block' : 'none';
         document.getElementById('rtab-' + t).classList.toggle('active', t === tab);
       });
@@ -2183,6 +2218,144 @@
       } catch (err) { alert(err.message); } finally { setLoading(false); }
     }
 
+    function renderVlabControls() {
+      const exp = (document.getElementById('vlabExpType') && document.getElementById('vlabExpType').value) || 'photosynthesis';
+      const box = document.getElementById('vlabDynamicParams');
+      if (!box) return;
+      if (exp === 'osmosis_plasmolysis') {
+        box.innerHTML = '<label class="form-label">Sucrose Concentration (M)</label><input type="number" step="0.05" id="vlab_conc" class="form-input" value="0.4">' +
+          '<label class="form-label">Temperature (°C)</label><input type="number" id="vlab_tempC" class="form-input" value="27">';
+      } else if (exp === 'mitosis_karyotype') {
+        box.innerHTML = '<label class="form-label">Total Cells Scored</label><input type="number" id="vlab_totalCells" class="form-input" value="500">' +
+          '<label class="form-label">Dividing Cells Observed</label><input type="number" id="vlab_dividingCells" class="form-input" value="65">' +
+          '<label class="form-label">Diploid Count (2n)</label><input type="number" id="vlab_diploid2n" class="form-input" value="14">';
+      } else if (exp === 'spectrophotometry_extraction') {
+        box.innerHTML = '<label class="form-label">Tissue Mass (g)</label><input type="number" step="0.05" id="vlab_sampleGrams" class="form-input" value="0.5">' +
+          '<label class="form-label">Extract Volume (mL)</label><input type="number" id="vlab_solventMl" class="form-input" value="25">' +
+          '<label class="form-label">Absorbance A663</label><input type="number" step="0.01" id="vlab_a663" class="form-input" value="0.62">' +
+          '<label class="form-label">Absorbance A645</label><input type="number" step="0.01" id="vlab_a645" class="form-input" value="0.24">';
+      } else if (exp === 'chromosome_aberrations') {
+        box.innerHTML = '<label class="form-label">Dividing Cells Scored</label><input type="number" id="vlab_scoredDividing" class="form-input" value="200">' +
+          '<label class="form-label">Anaphase Bridges</label><input type="number" id="vlab_anaphaseBridges" class="form-input" value="6">' +
+          '<label class="form-label">Laggards</label><input type="number" id="vlab_laggards" class="form-input" value="5">' +
+          '<label class="form-label">Fragments</label><input type="number" id="vlab_fragments" class="form-input" value="4">' +
+          '<label class="form-label">Micronuclei</label><input type="number" id="vlab_micronuclei" class="form-input" value="3">';
+      } else if (exp === 'enzyme_kinetics') {
+        box.innerHTML = '<label class="form-label">V_max (umol/min/mg)</label><input type="number" step="1" id="vlab_vmax" class="form-input" value="50">' +
+          '<label class="form-label">K_m (mM)</label><input type="number" step="0.5" id="vlab_km" class="form-input" value="12">' +
+          '<label class="form-label">Activity Factor (0.1 - 1.0)</label><input type="number" step="0.05" id="vlab_activityFactor" class="form-input" value="1.0">';
+      } else if (exp === 'transpiration_potometer') {
+        box.innerHTML = '<label class="form-label">Relative Humidity (%)</label><input type="number" id="vlab_humidityPct" class="form-input" value="55">' +
+          '<label class="form-label">Airflow Index (0 - 10)</label><input type="number" id="vlab_airflowLevel" class="form-input" value="3">' +
+          '<label class="form-label">Temperature (C)</label><input type="number" id="vlab_tempC" class="form-input" value="28">';
+      } else if (exp === 'pollen_germination') {
+        box.innerHTML = '<label class="form-label">Optimal Sucrose (%)</label><input type="number" id="vlab_optSucrose" class="form-input" value="15">' +
+          '<label class="form-label">Boric Acid (ppm)</label><input type="number" id="vlab_boronPpm" class="form-input" value="100">';
+      } else if (exp === 'karyotype_idiogram') {
+        box.innerHTML =
+          '<label class="form-label">Short Arm (s) & Long Arm (l) Pairs (semicolon/newline separated: s, l)</label>' +
+          '<textarea id="vlab_chromosomesText" class="form-input" style="min-height:76px;">2.4, 3.2; 2.1, 3.0; 1.6, 3.4; 1.4, 3.1; 1.1, 2.7; 0.9, 2.2</textarea>' +
+          '<label class="form-label">Secondary Constriction / SAT Chr Nos. (optional, e.g., 1, 3)</label>' +
+          '<input type="text" id="vlab_satChromosomes" class="form-input" value="1, 3">' +
+          '<label class="form-label">Length Unit (e.g., um, cm)</label>' +
+          '<input type="text" id="vlab_unitLabel" class="form-input" value="um">';
+      } else if (exp === 'soxhlet_extraction') {
+        box.innerHTML =
+          '<label class="form-label">Plant Sample Mass (g)</label><input type="number" step="0.5" id="vlab_sampleGrams" class="form-input" value="15">' +
+          '<label class="form-label">Dried Extract Mass (g)</label><input type="number" step="0.05" id="vlab_extractGrams" class="form-input" value="2.4">' +
+          '<label class="form-label">Siphon Cycles</label><input type="number" id="vlab_cyclesCount" class="form-input" value="12">' +
+          '<label class="form-label">Solvent</label><input type="text" id="vlab_solventName" class="form-input" value="Ethanol (95%)">';
+      } else if (exp === 'clevenger_extraction') {
+        box.innerHTML =
+          '<label class="form-label">Plant Mass (g)</label><input type="number" step="5" id="vlab_plantMassGrams" class="form-input" value="150">' +
+          '<label class="form-label">Oil Volume Collected (mL)</label><input type="number" step="0.05" id="vlab_oilVolumeMl" class="form-input" value="1.35">' +
+          '<label class="form-label">Oil Density (g/mL)</label><input type="number" step="0.01" id="vlab_oilDensity" class="form-input" value="0.88">' +
+          '<label class="form-label">Duration (min)</label><input type="number" id="vlab_durationMins" class="form-input" value="180">';
+      } else if (exp === 'steam_distillation') {
+        box.innerHTML =
+          '<label class="form-label">Biomass Charged (kg)</label><input type="number" step="0.1" id="vlab_biomassKg" class="form-input" value="2.0">' +
+          '<label class="form-label">Recovered Oil (mL)</label><input type="number" step="0.1" id="vlab_oilVolumeMl" class="form-input" value="6.4">' +
+          '<label class="form-label">Steam Pressure (bar)</label><input type="number" step="0.1" id="vlab_steamBar" class="form-input" value="1.5">';
+      } else if (exp === 'cold_press_extraction') {
+        box.innerHTML =
+          '<label class="form-label">Seed / Peel Mass (g)</label><input type="number" step="5" id="vlab_rawMassGrams" class="form-input" value="250">' +
+          '<label class="form-label">Pressed Oil Mass (g)</label><input type="number" step="0.5" id="vlab_pressedOilGrams" class="form-input" value="62.5">' +
+          '<label class="form-label">Press Temp (°C)</label><input type="number" id="vlab_pressTempC" class="form-input" value="32">';
+      } else if (exp === 'chromatography_rf') {
+        box.innerHTML =
+          '<label class="form-label">Solvent Front Distance (cm)</label><input type="number" step="0.1" id="vlab_solventFrontCm" class="form-input" value="12.0">' +
+          '<label class="form-label">Spots (distance_cm, name; ...)</label>' +
+          '<textarea id="vlab_spotDistancesText" class="form-input" style="min-height:64px;">9.6, Chlorophyll a; 7.8, Chlorophyll b; 5.4, Xanthophyll; 2.9, Carotene</textarea>';
+      } else if (exp === 'centrifugation_rcf') {
+        box.innerHTML =
+          '<label class="form-label">Speed (RPM)</label><input type="number" step="100" id="vlab_rpm" class="form-input" value="6000">' +
+          '<label class="form-label">Rotor Radius r (cm)</label><input type="number" step="0.5" id="vlab_radiusCm" class="form-input" value="8.5">';
+      } else if (exp === 'electrophoresis_mobility') {
+        box.innerHTML =
+          '<label class="form-label">Voltage (V)</label><input type="number" step="10" id="vlab_voltageV" class="form-input" value="100">' +
+          '<label class="form-label">Gel / Span Length (cm)</label><input type="number" step="0.5" id="vlab_gelLengthCm" class="form-input" value="8.0">' +
+          '<label class="form-label">Run Time (min)</label><input type="number" step="5" id="vlab_runTimeMins" class="form-input" value="45">';
+      } else if (exp === 'colorimetry_beer_lambert') {
+        box.innerHTML =
+          '<label class="form-label">Absorptivity / Slope (ε)</label><input type="number" step="0.005" id="vlab_molarAbsorptivity" class="form-input" value="0.045">' +
+          '<label class="form-label">Path Length l (cm)</label><input type="number" step="0.1" id="vlab_pathLengthCm" class="form-input" value="1.0">' +
+          '<label class="form-label">Sample Absorbance (A)</label><input type="number" step="0.01" id="vlab_sampleAbsorbance" class="form-input" value="0.54">';
+      } else if (exp === 'pharmacognosy_raw_drug_id') {
+        box.innerHTML =
+          '<label class="form-label">Raw Drug / Plant Name</label><input type="text" id="vlab_drugName" class="form-input" value="Centella asiatica (Leaf/Herb)">' +
+          '<label class="form-label">Morphological Traits</label><input type="text" id="vlab_morphTraits" class="form-input" value="Reniform lamina, crenate margin, characteristic aroma">' +
+          '<label class="form-label">Powder Microscopy Features</label><input type="text" id="vlab_powderChars" class="form-input" value="Prismatic calcium oxalate, glandular trichomes, spiral vessels">' +
+          '<label class="form-label">Stomata (S) & Epidermal Cells (E)</label><input type="number" id="vlab_stomataCount" class="form-input" value="18" placeholder="Stomata count">' +
+          '<input type="number" id="vlab_epidermalCount" class="form-input" value="82" placeholder="Epidermal cell count">' +
+          '<label class="form-label">Vein-Islets, Vein-Terminations & Palisade Ratio</label><input type="number" id="vlab_veinIslets" class="form-input" value="14" placeholder="Vein-islets">' +
+          '<input type="number" id="vlab_veinTerminations" class="form-input" value="19" placeholder="Vein-terminations">' +
+          '<input type="number" step="0.1" id="vlab_palisadeRatio" class="form-input" value="5.5" placeholder="Palisade ratio">' +
+          '<label class="form-label">Chemical / Phytochemical Tests</label><input type="text" id="vlab_chemTests" class="form-input" value="Saponins/Triterpenoids (+), TLC marker match">';
+      } else if (exp === 'pharmacognosy_quality_control') {
+        box.innerHTML =
+          '<label class="form-label">Crude Drug Sample Name</label><input type="text" id="vlab_drugName" class="form-input" value="Withania somnifera (Root)">' +
+          '<label class="form-label">Foreign Organic Matter % & Limit %</label><input type="number" step="0.1" id="vlab_fomPct" class="form-input" value="1.2">' +
+          '<input type="number" step="0.1" id="vlab_fomLimit" class="form-input" value="2.0">' +
+          '<label class="form-label">Loss on Drying / Moisture % & Limit %</label><input type="number" step="0.1" id="vlab_lodPct" class="form-input" value="7.5">' +
+          '<input type="number" step="0.1" id="vlab_lodLimit" class="form-input" value="10.0">' +
+          '<label class="form-label">Total Ash % & Limit %</label><input type="number" step="0.1" id="vlab_totalAshPct" class="form-input" value="8.4">' +
+          '<input type="number" step="0.1" id="vlab_totalAshLimit" class="form-input" value="12.0">' +
+          '<label class="form-label">Acid-Insoluble Ash % & Limit %</label><input type="number" step="0.1" id="vlab_acidAshPct" class="form-input" value="1.1">' +
+          '<input type="number" step="0.1" id="vlab_acidAshLimit" class="form-input" value="2.0">' +
+          '<label class="form-label">Alcohol-Soluble & Water-Soluble Extractive %</label><input type="number" step="0.1" id="vlab_alcExtPct" class="form-input" value="11.2">' +
+          '<input type="number" step="0.1" id="vlab_waterExtPct" class="form-input" value="16.8">';
+      } else if (exp === 'perfume_formulation_spray') {
+        box.innerHTML =
+          '<label class="form-label">Perfume / Spray Batch Name</label><input type="text" id="vlab_fragName" class="form-input" value="Botanical Citrus-Woody EDP">' +
+          '<label class="form-label">Top Note Oil & Volume (mL)</label><input type="text" id="vlab_topOil" class="form-input" value="Bergamot / Sweet Orange"><input type="number" step="0.1" id="vlab_topMl" class="form-input" value="1.5">' +
+          '<label class="form-label">Middle / Heart Note Oil & Volume (mL)</label><input type="text" id="vlab_midOil" class="form-input" value="Lavender / Rose Geranium"><input type="number" step="0.1" id="vlab_midMl" class="form-input" value="2.0">' +
+          '<label class="form-label">Base Note Oil & Volume (mL)</label><input type="text" id="vlab_baseOil" class="form-input" value="Sandalwood / Vetiver"><input type="number" step="0.1" id="vlab_baseMl" class="form-input" value="1.0">' +
+          '<label class="form-label">Fixative Name & Volume (mL)</label><input type="text" id="vlab_fixativeName" class="form-input" value="Benzoin Resinoid / Ambroxan"><input type="number" step="0.1" id="vlab_fixativeMl" class="form-input" value="0.5">' +
+          '<label class="form-label">Dilution Solvent & Volume (mL)</label><input type="text" id="vlab_solventName" class="form-input" value="Perfumer Ethanol (96%)"><input type="number" step="0.5" id="vlab_solventMl" class="form-input" value="25.0">';
+      } else {
+        box.innerHTML = '<label class="form-label">Ambient CO2 (ppm)</label><input type="number" id="vlab_co2Ppm" class="form-input" value="400">';
+      }
+    }
+
+    async function runVirtualLabNow() {
+      const expType = document.getElementById('vlabExpType').value;
+      const userPrompt = document.getElementById('vlabPromptInput').value.trim();
+      const params = {};
+      document.querySelectorAll('#vlabDynamicParams input, #vlabDynamicParams textarea').forEach(inp => {
+        const key = inp.id.replace(/^vlab_/, '');
+        params[key] = inp.value;
+      });
+      setLoading(true, 'Running Virtual Lab simulation...');
+      try {
+        const res = await callBackend('runVirtualLabSimulation', {
+          expType, params, userPrompt, providerMode: getProviderMode()
+        });
+        showResearchResult('Virtual Lab: ' + (res.expTitle || expType), res.markdown, res.chartData);
+      } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { renderVlabControls(); });
+
     async function runYouTubeSummary() {
       const videoUrlOrQuery = document.getElementById('ytUrlInput').value.trim();
       const userQuestion = document.getElementById('ytQuestionInput').value.trim() || ('Summarize key points of ' + videoUrlOrQuery);
@@ -2192,6 +2365,68 @@
         const res = await callBackend('analyzeYouTubeVideo', { videoUrlOrQuery, userQuestion });
         showResearchResult('YouTube Video Analysis', res.markdown);
       } catch (err) { alert(err.message); } finally { setLoading(false); }
+    }
+
+    function renderIdiogramSvg(idio) {
+      const wrap = document.getElementById('idiogramWrap');
+      if (!wrap) return;
+      if (!idio || !Array.isArray(idio.chromosomes) || !idio.chromosomes.length) {
+        wrap.style.display = 'none';
+        wrap.innerHTML = '';
+        return;
+      }
+      const chrs = idio.chromosomes;
+      const unit = idio.unit || 'um';
+      const maxTotal = Math.max.apply(null, chrs.map(c => c.total)) || 1;
+      const pxPerUnit = Math.min(34, Math.max(16, 150 / maxTotal));
+      const colSpacing = Math.max(76, Math.min(108, Math.floor(760 / chrs.length)));
+      const svgWidth = Math.max(460, chrs.length * colSpacing + 90);
+      const centerY = 185;
+      const svgHeight = 365;
+      const barW = 18;
+      const gapHalf = 4;
+
+      let barsSvg = '';
+      barsSvg += `<line x1="45" y1="${centerY}" x2="${svgWidth - 20}" y2="${centerY}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3"/>`;
+      barsSvg += `<text x="10" y="${centerY + 4}" font-size="10" fill="#64748b" font-family="sans-serif">Cen</text>`;
+
+      chrs.forEach((c, idx) => {
+        const cx = 65 + idx * colSpacing;
+        const sLen = Math.max(2, c.s * pxPerUnit);
+        const lLen = Math.max(4, c.l * pxPerUnit);
+        const topY = centerY - gapHalf - sLen;
+        const botY = centerY + gapHalf;
+
+        barsSvg += `<rect x="${cx - barW/2}" y="${topY}" width="${barW}" height="${sLen}" rx="4" fill="#14362a" stroke="#0f172a" stroke-width="1.2"/>`;
+        barsSvg += `<line x1="${cx}" y1="${topY + sLen}" x2="${cx}" y2="${botY}" stroke="#14362a" stroke-width="2.5"/>`;
+
+        if (c.hasSat && lLen > 24) {
+          const satLen = Math.max(7, lLen * 0.24);
+          const secGap = 5;
+          const mainLongLen = Math.max(6, lLen - satLen - secGap);
+          barsSvg += `<rect x="${cx - barW/2}" y="${botY}" width="${barW}" height="${mainLongLen}" rx="3" fill="#2563eb" stroke="#0f172a" stroke-width="1.2"/>`;
+          barsSvg += `<line x1="${cx}" y1="${botY + mainLongLen}" x2="${cx}" y2="${botY + mainLongLen + secGap}" stroke="#2563eb" stroke-width="2.5"/>`;
+          barsSvg += `<rect x="${cx - barW/2}" y="${botY + mainLongLen + secGap}" width="${barW}" height="${satLen}" rx="3" fill="#0d9488" stroke="#0f172a" stroke-width="1.2"/>`;
+        } else {
+          barsSvg += `<rect x="${cx - barW/2}" y="${botY}" width="${barW}" height="${lLen}" rx="4" fill="#2563eb" stroke="#0f172a" stroke-width="1.2"/>`;
+        }
+
+        const labelBaseY = Math.max(centerY + maxTotal * pxPerUnit + 28, 315);
+        barsSvg += `<text x="${cx}" y="${labelBaseY}" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a" font-family="sans-serif">Chr ${c.chrNo}${c.hasSat ? '*' : ''}</text>`;
+        barsSvg += `<text x="${cx}" y="${labelBaseY + 14}" text-anchor="middle" font-size="10" fill="#334155" font-family="sans-serif">${c.levType} | CI:${c.ci}%</text>`;
+        barsSvg += `<text x="${cx}" y="${labelBaseY + 27}" text-anchor="middle" font-size="9.5" fill="#64748b" font-family="sans-serif">${c.total.toFixed(2)} ${unit}</text>`;
+      });
+
+      wrap.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong style="font-size:0.9rem; color:var(--primary);">🧬 Idiogram Representation (Centromere Aligned • Ordered by Length)</strong>
+          <span style="font-size:0.78rem; color:var(--muted);">TF%: <strong>${idio.tfPct}%</strong> • A1: <strong>${idio.a1}</strong> • A2: <strong>${idio.a2}</strong> • Stebbins: <strong>${idio.stebbinsCat}</strong></span>
+        </div>
+        <svg width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}" xmlns="http://www.w3.org/2000/svg" style="display:block; margin:0 auto; background:#ffffff; border-radius:8px; border:1px solid #e2e8f0;">
+          ${barsSvg}
+        </svg>
+      `;
+      wrap.style.display = 'block';
     }
 
     function showResearchResult(title, markdown, chartData) {
@@ -2208,6 +2443,7 @@
         renderMathOn(out);
       }, 60);
 
+      renderIdiogramSvg(chartData && chartData.idiogramData ? chartData.idiogramData : null);
       const chartWrap = document.getElementById('researchChartWrap');
       if (chartData && Array.isArray(chartData.labels) && chartData.labels.length && window.Chart) {
         chartWrap.style.display = 'block';
@@ -2221,6 +2457,7 @@
           options: { responsive: true, maintainAspectRatio: false }
         });
       } else {
+        renderIdiogramSvg(null);
         chartWrap.style.display = 'none';
       }
     }
