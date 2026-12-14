@@ -808,9 +808,25 @@
         </div>
 
         <div class="workspace">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px;">
             <strong id="researchOutputTitle" style="font-size:1.05rem;">🔬 Research & Biostatistics Output</strong>
-            <button class="btn btn-primary" onclick="exportResearchToDoc()">📄 Save to Google Doc</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button class="btn btn-outline btn-tts" id="researchReadAloudBtn" onclick="toggleReadResearchOutput()">🔊 Read Aloud</button>
+              <button class="btn btn-outline btn-tts" id="researchStopAudioBtn" onclick="stopSpeechReadout()">⏹ Stop Audio</button>
+              <button class="btn btn-primary" onclick="exportResearchToDoc()">📄 Save to Google Doc</button>
+            </div>
+          </div>
+                    <div id="vlabGraphicPlayerWrap" style="display:none; margin-bottom:16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <strong id="vlabGraphicTitle" style="font-size:0.9rem; color:var(--primary);">🎬 Animated Virtual Lab Graphic</strong>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="btn btn-primary" style="padding:4px 10px; font-size:0.76rem;" id="vlabPlayPauseBtn" onclick="toggleVlabGraphicPlayback()">⏸ Pause</button>
+                <button class="btn btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="restartVlabGraphic()">↺ Restart</button>
+                <span id="vlabGraphicFrameLabel" style="font-size:0.76rem; color:var(--muted);">t = 0s</span>
+              </div>
+            </div>
+            <canvas id="vlabGraphicCanvas" width="760" height="230" style="width:100%; max-width:100%; height:230px; display:block; border-radius:8px; border:1px solid #cbd5e1; background:#0f172a;"></canvas>
+            <input type="range" id="vlabGraphicScrubber" min="0" max="100" value="0" style="width:100%; margin-top:8px; cursor:pointer;" oninput="scrubVlabGraphic(this.value)">
           </div>
           <div id="idiogramWrap" style="display:none; margin-bottom:16px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; overflow-x:auto;"></div>
           <div id="researchChartWrap" style="display:none; height:280px; margin-bottom:16px;">
@@ -2021,6 +2037,23 @@
 
     let lastSpokenText = '';
     let isSpeakingNow = false;
+    let ttsWatchdogTimer = null;
+    let ttsGeneration = 0;
+
+    function clearTtsWatchdog() {
+      if (ttsWatchdogTimer) {
+        clearInterval(ttsWatchdogTimer);
+        ttsWatchdogTimer = null;
+      }
+    }
+
+    function syncAudioButtonsState() {
+      const topBtn = document.getElementById('readAloudBtn');
+      const resBtn = document.getElementById('researchReadAloudBtn');
+      const label = isSpeakingNow ? '⏸ Speaking... (Tap to Stop)' : '🔊 Read Aloud';
+      if (topBtn) topBtn.textContent = label;
+      if (resBtn) resBtn.textContent = label;
+    }
 
     function markdownToSpeakableText(md) {
       let txt = String(md || '');
@@ -2035,12 +2068,19 @@
     }
 
     function stopSpeechReadout() {
+      ttsGeneration++;
       isSpeakingNow = false;
+      clearTtsWatchdog();
       try {
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.cancel();
+          setTimeout(() => {
+            try { window.speechSynthesis.cancel(); } catch (e2) {}
+          }, 60);
+        }
       } catch (e) {}
-      const btn = document.getElementById('readAloudBtn');
-      if (btn) btn.textContent = '🔊 Read Aloud';
+      syncAudioButtonsState();
     }
 
     function speakTextAloud(textToSpeak) {
@@ -2051,6 +2091,7 @@
         return;
       }
       stopSpeechReadout();
+      const myGen = ttsGeneration;
 
       const sentences = clean.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [clean];
       const chunks = [];
@@ -2058,7 +2099,7 @@
       for (let i = 0; i < sentences.length; i++) {
         const s = sentences[i].trim();
         if (!s) continue;
-        if ((currentChunk + ' ' + s).length > 260) {
+        if ((currentChunk + ' ' + s).length > 240) {
           if (currentChunk) chunks.push(currentChunk.trim());
           currentChunk = s;
         } else {
@@ -2078,13 +2119,25 @@
       }
 
       isSpeakingNow = true;
-      const btn = document.getElementById('readAloudBtn');
-      if (btn) btn.textContent = '⏸ Speaking... (Tap to Stop)';
+      syncAudioButtonsState();
+
+      // Chrome/Android speechSynthesis keepalive watchdog so long chunks don't stall silently
+      ttsWatchdogTimer = setInterval(() => {
+        if (myGen !== ttsGeneration || !isSpeakingNow) {
+          clearTtsWatchdog();
+          return;
+        }
+        try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        } catch (e) {}
+      }, 4000);
 
       let idx = 0;
       function playNext() {
-        if (!isSpeakingNow || idx >= chunks.length) {
-          stopSpeechReadout();
+        if (myGen !== ttsGeneration || !isSpeakingNow || idx >= chunks.length) {
+          if (myGen === ttsGeneration) stopSpeechReadout();
           return;
         }
         const utter = new SpeechSynthesisUtterance(chunks[idx]);
@@ -2092,14 +2145,21 @@
         if (chosenVoice) utter.voice = chosenVoice;
         utter.rate = 1.0;
         utter.onend = () => {
+          if (myGen !== ttsGeneration || !isSpeakingNow) return;
           idx++;
           playNext();
         };
         utter.onerror = () => {
+          if (myGen !== ttsGeneration || !isSpeakingNow) return;
           idx++;
           playNext();
         };
-        window.speechSynthesis.speak(utter);
+        try {
+          window.speechSynthesis.resume();
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          stopSpeechReadout();
+        }
       }
       playNext();
     }
@@ -2111,6 +2171,28 @@
       }
       if (lastSpokenText) speakTextAloud(lastSpokenText);
     }
+
+    function toggleReadResearchOutput() {
+      if (isSpeakingNow) {
+        stopSpeechReadout();
+        return;
+      }
+      const targetTxt = currentResearchMarkdown || lastSpokenText || '';
+      if (targetTxt) {
+        lastSpokenText = targetTxt;
+        speakTextAloud(targetTxt);
+      }
+    }
+
+    // Cancel any active speech when navigating away or hiding the tab
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isSpeakingNow) {
+        stopSpeechReadout();
+      }
+    });
+    window.addEventListener('beforeunload', () => {
+      stopSpeechReadout();
+    });
 
     async function runAgentCommand() {
       if (isVoiceListening) stopVoiceCommand(isHandsFreeStandby);
@@ -2367,6 +2449,225 @@
       } catch (err) { alert(err.message); } finally { setLoading(false); }
     }
 
+    let vlabAnimTimer = null;
+    let vlabAnimPlaying = false;
+    let vlabAnimProgress = 0; // 0 to 100
+    let vlabActiveExpMode = '';
+    let vlabActiveChartData = null;
+
+    function stopVlabGraphicLoop() {
+      vlabAnimPlaying = false;
+      if (vlabAnimTimer) {
+        clearInterval(vlabAnimTimer);
+        vlabAnimTimer = null;
+      }
+      const btn = document.getElementById('vlabPlayPauseBtn');
+      if (btn) btn.textContent = '▶ Play';
+    }
+
+    function drawVlabGraphicFrame(progressPct) {
+      const canvas = document.getElementById('vlabGraphicCanvas');
+      const frameLbl = document.getElementById('vlabGraphicFrameLabel');
+      const scrub = document.getElementById('vlabGraphicScrubber');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const p = Math.max(0, Math.min(100, Number(progressPct || 0))) / 100;
+
+      if (frameLbl) frameLbl.textContent = 'Phase: ' + Math.round(p * 100) + '%';
+      if (scrub) scrub.value = Math.round(p * 100);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Dark lab backdrop
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.font = '600 13px sans-serif';
+      ctx.fillStyle = '#e2e8f0';
+
+      if (vlabActiveExpMode === 'osmosis_plasmolysis') {
+        ctx.fillText('Cell Wall & Protoplast Osmotic Response (Animated Graphic)', 16, 24);
+        // Outer rigid cell wall
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(210, 48, 340, 145);
+
+        // Shrink protoplast based on progress & hypertonic effect
+        const shrink = Math.min(52, p * 44);
+        const px = 218 + shrink * 0.55;
+        const py = 56 + shrink * 0.45;
+        const pw = Math.max(90, 324 - shrink * 1.1);
+        const ph = Math.max(55, 129 - shrink * 0.9);
+
+        ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Central vacuole
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(px + pw / 2, py + ph / 2, pw * 0.28, ph * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Cell Wall', 222, 42);
+        ctx.fillText('Protoplast (shrinkage: ' + Math.round(shrink) + ' px)', px + 12, py + 18);
+      } else if (vlabActiveExpMode === 'centrifugation_rcf') {
+        ctx.fillText('Rotor Spin & Sedimentation Graphic', 16, 24);
+        const cx = 380, cy = 122;
+        const angle = p * Math.PI * 10;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-95, 0); ctx.lineTo(95, 0);
+        ctx.moveTo(0, -65); ctx.lineTo(0, 65);
+        ctx.stroke();
+
+        [-85, 85].forEach(tx => {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(tx - 10, -24, 20, 48);
+          const pelletH = Math.max(4, p * 22);
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(tx - 8, 24 - pelletH, 16, pelletH);
+        });
+        ctx.restore();
+        ctx.fillStyle = '#86efac';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Pellet sedimentation progress: ' + Math.round(p * 100) + '%', 16, 212);
+      } else if (vlabActiveExpMode === 'chromatography_rf') {
+        ctx.fillText('TLC / Paper Chromatography Solvent Ascent Graphic', 16, 24);
+        // Plate / strip
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(250, 38, 260, 165);
+        const frontY = 182 - p * 125;
+        // Solvent front line
+        ctx.strokeStyle = '#2563eb';
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(250, frontY); ctx.lineTo(510, frontY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const colors = ['#16a34a', '#15803d', '#eab308', '#f97316'];
+        colors.forEach((col, i) => {
+          const sx = 290 + i * 58;
+          const spotY = 182 - p * (110 - i * 22);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(sx, spotY, 7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Solvent front ascent: ' + Math.round(p * 100) + '%', 16, 212);
+      } else if (vlabActiveExpMode === 'perfume_formulation_spray') {
+        ctx.fillText('Spray Atomization & Note Volatility Graphic', 16, 24);
+        // Spray nozzle
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(140, 92, 65, 42);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(205, 103, 22, 20);
+
+        // Mist droplets dispersing rightwards
+        for (let i = 0; i < 24; i++) {
+          const spread = (i % 7) - 3;
+          const dx = 235 + ((p * 340 + i * 29) % 360);
+          const dy = 113 + spread * (10 + p * 18) + Math.sin(p * 8 + i) * 6;
+          const alpha = Math.max(0.15, 1 - ((dx - 235) / 380));
+          ctx.fillStyle = i % 3 === 0 ? `rgba(250, 204, 21, ${alpha})` : (i % 3 === 1 ? `rgba(244, 114, 182, ${alpha})` : `rgba(52, 211, 153, ${alpha})`);
+          ctx.beginPath();
+          ctx.arc(dx, dy, 4 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Top (gold) • Middle (pink) • Base/Fixative (emerald) dispersion', 16, 212);
+      } else {
+        // Default animated light/reaction/process graphic across canvas
+        ctx.fillText('Simulated Process & Signal Progression Graphic', 16, 24);
+        // Animated photons / particles moving across chamber
+        for (let i = 0; i < 16; i++) {
+          const x = 60 + ((p * 620 + i * 47) % 640);
+          const y = 62 + ((i * 29 + Math.sin(p * 6 + i) * 16) % 115);
+          ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#34d399';
+          ctx.beginPath();
+          ctx.arc(x, y, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Progress bar along bottom
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(60, 186, 640, 12);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(60, 186, 640 * p, 12);
+      }
+    }
+
+    function startVlabGraphicLoop() {
+      stopVlabGraphicLoop();
+      vlabAnimPlaying = true;
+      const btn = document.getElementById('vlabPlayPauseBtn');
+      if (btn) btn.textContent = '⏸ Pause';
+      vlabAnimTimer = setInterval(() => {
+        if (!vlabAnimPlaying) return;
+        vlabAnimProgress += 2;
+        if (vlabAnimProgress > 100) vlabAnimProgress = 0;
+        drawVlabGraphicFrame(vlabAnimProgress);
+      }, 90);
+    }
+
+    function toggleVlabGraphicPlayback() {
+      if (vlabAnimPlaying) {
+        stopVlabGraphicLoop();
+      } else {
+        startVlabGraphicLoop();
+      }
+    }
+
+    function restartVlabGraphic() {
+      vlabAnimProgress = 0;
+      drawVlabGraphicFrame(0);
+      startVlabGraphicLoop();
+    }
+
+    function scrubVlabGraphic(val) {
+      stopVlabGraphicLoop();
+      vlabAnimProgress = Number(val || 0);
+      drawVlabGraphicFrame(vlabAnimProgress);
+    }
+
+    function renderVlabGraphicPlayer(title, chartData) {
+      const wrap = document.getElementById('vlabGraphicPlayerWrap');
+      const titleEl = document.getElementById('vlabGraphicTitle');
+      if (!wrap) return;
+      const isVlab = /virtual lab/i.test(String(title || '')) || Boolean(chartData && chartData.idiogramData);
+      if (!isVlab) {
+        stopVlabGraphicLoop();
+        wrap.style.display = 'none';
+        return;
+      }
+      const sel = document.getElementById('vlabExpType');
+      vlabActiveExpMode = sel ? sel.value : '';
+      vlabActiveChartData = chartData || null;
+      if (titleEl) titleEl.textContent = '🎬 Animated Virtual Lab Graphic — ' + (title || 'Simulation');
+      wrap.style.display = 'block';
+      vlabAnimProgress = 0;
+      drawVlabGraphicFrame(0);
+      startVlabGraphicLoop();
+    }
+
     function renderIdiogramSvg(idio) {
       const wrap = document.getElementById('idiogramWrap');
       if (!wrap) return;
@@ -2436,13 +2737,13 @@
       const out = document.getElementById('researchOutputArea');
       out.innerHTML = renderMarkdownSafe(currentResearchMarkdown);
         lastSpokenText = currentResearchMarkdown || '';
-        const autoReadEl = document.getElementById('autoReadToggle');
-        if (!autoReadEl || autoReadEl.checked) { speakTextAloud(currentResearchMarkdown || ''); }
+        stopSpeechReadout();
       setTimeout(() => {
         if (window.mermaid) { try { mermaid.run({ querySelector: '#researchOutputArea .mermaid' }); } catch (e) {} }
         renderMathOn(out);
       }, 60);
 
+      renderVlabGraphicPlayer(title, chartData);
       renderIdiogramSvg(chartData && chartData.idiogramData ? chartData.idiogramData : null);
       const chartWrap = document.getElementById('researchChartWrap');
       if (chartData && Array.isArray(chartData.labels) && chartData.labels.length && window.Chart) {
@@ -2457,6 +2758,7 @@
           options: { responsive: true, maintainAspectRatio: false }
         });
       } else {
+        renderVlabGraphicPlayer('', null);
         renderIdiogramSvg(null);
         chartWrap.style.display = 'none';
       }
